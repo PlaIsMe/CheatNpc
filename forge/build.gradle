@@ -1,0 +1,38 @@
+plugins { id 'com.github.johnrengelman.shadow' }
+architectury { platformSetupLoomIde(); forge() }
+loom { forge { mixinConfig 'cheat_npc.mixins.json'; mixinConfig 'cheat_npc.doomsday.mixins.json' } }
+configurations {
+    common
+    shadowCommon
+    compileClasspath.extendsFrom common
+    runtimeClasspath.extendsFrom common
+    developmentForge.extendsFrom common
+}
+dependencies {
+    forge "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+    modImplementation "dev.architectury:architectury-forge:${rootProject.architectury_version}"
+    modLocalRuntime files(rootProject.smartNpcRuntime("forge"))
+    compileOnly files(rootProject.smartNpcNamedJar)
+    implementation 'io.github.llamalad7:mixinextras-common:0.5.0'
+    implementation 'io.github.llamalad7:mixinextras-forge:0.5.0'
+    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
+    shadowCommon(project(path: ':common', configuration: 'transformProductionForge')) { transitive = false }
+}
+shadowJar { configurations = [project.configurations.shadowCommon]; archiveClassifier = 'dev-shadow' }
+remapJar {
+    dependsOn shadowJar
+    inputFile = shadowJar.archiveFile
+    archiveClassifier = ''
+    destinationDirectory = rootProject.file(rootProject.delivery_directory)
+}
+jar { archiveClassifier = 'dev' }
+sourcesJar { from project(':common').sourceSets.main.allSource }
+
+
+
+if (providers.gradleProperty('compatRuntime').map { it.toBoolean() }.getOrElse(false)) {
+    dependencies {
+        modLocalRuntime 'curse.maven:ten-rings-1901051:10627954'
+        modLocalRuntime 'maven.modrinth:yes-steve-model:Zqooxsd2'
+    }
+}

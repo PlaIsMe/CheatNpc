@@ -1,0 +1,11 @@
+architectury { common('fabric', 'forge') }
+
+// The common module uses the shared mappings. Forge applies SRG when it builds its own jar.
+tasks.named('remapJar') { targetNamespace.set('intermediary') }
+tasks.named('remapSourcesJar') { targetNamespace.set('intermediary') }
+
+dependencies {
+    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    modImplementation "dev.architectury:architectury:${rootProject.architectury_version}"
+    compileOnly files(rootProject.smartNpcNamedJar)
+}
