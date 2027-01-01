@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.pla.cheat_npc.CheatNpc;
 import com.pla.smart_npc.client.renderer.FakePlayerTextureUtils;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.RemotePlayer;
@@ -11,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -63,6 +65,11 @@ public final class LimbClientActor {
 
     static boolean hasGrab(Entity entity) {
         return ClientBindings.hasGrab(entity);
+    }
+
+    public static boolean firstPersonGrab(Player grabber) {
+        Minecraft mc = Minecraft.getInstance();
+        return grabber == mc.player && mc.getCameraEntity() == grabber && mc.options.getCameraType().isFirstPerson();
     }
 
     public static boolean isDisplay(Entity entity) {

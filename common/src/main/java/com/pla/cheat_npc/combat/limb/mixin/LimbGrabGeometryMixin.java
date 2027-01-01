@@ -16,11 +16,11 @@ abstract class LimbGrabGeometryMixin {
 
     @Inject(method = "longArms", at = @At("HEAD"), cancellable = true, require = 0)
     private static void cheatNpc$shortArms(CallbackInfoReturnable<Boolean> cir) {
-        if (LimbShortArms.active()) cir.setReturnValue(false);
+        cir.setReturnValue(LimbShortArms.longArms(longArms));
     }
 
-    @Redirect(method = {"holdHeight", "holdForward"}, at = @At(value = "FIELD", target = "Lfr/limbbylimb/grab/GrabGeometry;longArms:Z"), require = 0)
+    @Redirect(method = {"holdHeight", "holdForward", "spiderPitch", "spiderPull", "headSnapDrop", "headHeldDrop"}, at = @At(value = "FIELD", target = "Lfr/limbbylimb/grab/GrabGeometry;longArms:Z"), require = 0)
     private static boolean cheatNpc$shortHold() {
-        return longArms && !LimbShortArms.active();
+        return LimbShortArms.longArms(longArms);
     }
 }

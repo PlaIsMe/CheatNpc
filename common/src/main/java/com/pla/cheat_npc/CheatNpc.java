@@ -4,6 +4,9 @@ import com.mojang.logging.LogUtils;
 import com.pla.cheat_npc.combat.CombatPower;
 import com.pla.cheat_npc.combat.limb.LimbByLimbPower;
 import com.pla.cheat_npc.config.CheatConfig;
+import com.pla.cheat_npc.config.PatchConfig;
+import dev.architectury.platform.Platform;
+import dev.architectury.utils.Env;
 import dev.architectury.event.events.common.LifecycleEvent;
 import dev.architectury.event.events.common.TickEvent;
 import org.slf4j.Logger;
@@ -19,6 +22,7 @@ public final class CheatNpc {
     public static void init(CombatPower power) {
         doomsday = power;
         CheatConfig.load();
+        if (Platform.getEnvironment() == Env.CLIENT) PatchConfig.load();
         LifecycleEvent.SERVER_BEFORE_START.register(server -> CheatConfig.load());
         TickEvent.SERVER_PRE.register(server -> {
             if (server.getTickCount() % 40 == 0) CheatConfig.reloadIfChanged();
