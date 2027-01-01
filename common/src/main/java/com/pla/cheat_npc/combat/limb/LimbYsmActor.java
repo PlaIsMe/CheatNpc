@@ -2,7 +2,7 @@ package com.pla.cheat_npc.combat.limb;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.pla.cheat_npc.combat.tenrings.mixin.NpcYsmRendererAccess;
+import com.pla.cheat_npc.combat.limb.mixin.NpcYsmRendererAccess;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -15,7 +15,7 @@ public final class LimbYsmActor {
 
     static void capture(PlayerNpcEntity npc, MultiBufferSource buffers) {
         if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(npc) instanceof NpcYsmRendererAccess renderer) {
-            renderer.cheatNpc$ysm().render(npc, npc.getYRot(), Minecraft.getInstance().getFrameTime(), new PoseStack(), buffers, 0xF000F0);
+            renderer.cheatNpc$ysm().render(npc, npc.getYRot(), Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), new PoseStack(), buffers, 0xF000F0);
         }
     }
 
@@ -31,7 +31,7 @@ public final class LimbYsmActor {
             try {
                 poses.translate(x + animation.offset.x, y + animation.offset.y + lift, z + animation.offset.z);
                 poses.mulPose(Axis.YP.rotationDegrees(180.0F - animation.yaw));
-                poses.mulPoseMatrix(animation.tilt);
+                poses.mulPose(animation.tilt);
                 poses.mulPose(Axis.YP.rotationDegrees(bodyYaw - 180.0F));
                 return renderer.cheatNpc$ysm().render(npc, yaw, partialTick, poses, buffers, light);
             } finally {

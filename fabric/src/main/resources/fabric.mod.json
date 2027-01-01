@@ -10,13 +10,17 @@
   "entrypoints": {
     "main": ["com.pla.cheat_npc.fabric.CheatNpcFabric"]
   },
-  "mixins": ["cheat_npc.mixins.json", "cheat_npc.doomsday.mixins.json", "cheat_npc.limb.mixins.json"],
+  "mixins": ["cheat_npc.mixins.json", "cheat_npc.limb.mixins.json", "cheat_npc.ysm.fabric.mixins.json"],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": "*",
     "minecraft": "${minecraft_version}",
-    "java": ">=17",
+    "java": ">=21",
     "smart_npc": ">=${smart_npc_version}",
     "architectury": ">=${architectury_version}"
+  },
+  "suggests": {
+    "limbbylimb": "0.4.2",
+    "yes_steve_model": "2.6.5-fabric+mc1.21.1"
   }
 }

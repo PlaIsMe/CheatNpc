@@ -423,10 +423,10 @@ public final class LimbYsmPieces {
             VertexConsumer buffer = buffers.getBuffer(type);
             PoseStack.Pose transform = poses.last();
             for (Vertex vertex : vertices) {
-                buffer.vertex(transform.pose(), vertex.x - center.x, vertex.y - center.y, vertex.z - center.z)
-                        .color(vertex.r, vertex.g, vertex.b, vertex.a).uv(vertex.u, vertex.v)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                        .normal(transform.normal(), vertex.nx, vertex.ny, vertex.nz).endVertex();
+                buffer.addVertex(transform.pose(), vertex.x - center.x, vertex.y - center.y, vertex.z - center.z)
+                        .setColor(vertex.r, vertex.g, vertex.b, vertex.a).setUv(vertex.u, vertex.v)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(transform, vertex.nx, vertex.ny, vertex.nz);
             }
             return true;
         }
@@ -457,10 +457,10 @@ public final class LimbYsmPieces {
                 } else {
                     normal.set(cos * vertex.nx + sin * vertex.ny, cos * vertex.ny - sin * vertex.nx, vertex.nz);
                 }
-                buffer.vertex(transform.pose(), dx, y - length / 2, vertex.z - center.z)
-                        .color(vertex.r, vertex.g, vertex.b, vertex.a).uv(vertex.u, vertex.v)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                        .normal(transform.normal(), normal.x, normal.y, normal.z).endVertex();
+                buffer.addVertex(transform.pose(), dx, y - length / 2, vertex.z - center.z)
+                        .setColor(vertex.r, vertex.g, vertex.b, vertex.a).setUv(vertex.u, vertex.v)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(transform, normal.x, normal.y, normal.z);
             }
             return true;
         }
@@ -518,10 +518,10 @@ public final class LimbYsmPieces {
                         i += 3;
                         continue;
                     }
-                    out.vertex(matrix.pose(), position.x / 16, position.y / 16, position.z / 16)
-                            .color(vertex.r, vertex.g, vertex.b, vertex.a).uv(vertex.u, vertex.v)
-                            .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                            .normal(matrix.normal(), normal.x, normal.y, normal.z).endVertex();
+                    out.addVertex(matrix.pose(), position.x / 16, position.y / 16, position.z / 16)
+                            .setColor(vertex.r, vertex.g, vertex.b, vertex.a).setUv(vertex.u, vertex.v)
+                            .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                            .setNormal(matrix, normal.x, normal.y, normal.z);
                 }
             }
         }
@@ -551,10 +551,10 @@ public final class LimbYsmPieces {
                     i += 3;
                     continue;
                 }
-                out.vertex(matrix.pose(), point.x / 16, point.y / 16, point.z / 16)
-                        .color(vertex.r, vertex.g, vertex.b, vertex.a).uv(vertex.u, vertex.v)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light)
-                        .normal(matrix.normal(), normal.x, normal.y, normal.z).endVertex();
+                out.addVertex(matrix.pose(), point.x / 16, point.y / 16, point.z / 16)
+                        .setColor(vertex.r, vertex.g, vertex.b, vertex.a).setUv(vertex.u, vertex.v)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
+                        .setNormal(matrix, normal.x, normal.y, normal.z);
             }
         }
 
@@ -670,14 +670,14 @@ public final class LimbYsmPieces {
             this.whole = whole;
         }
 
-        @Override public VertexConsumer vertex(double x, double y, double z) {
-            this.x = (float) x;
-            this.y = (float) y;
-            this.z = (float) z;
+        @Override public VertexConsumer addVertex(float x, float y, float z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
             return this;
         }
 
-        @Override public VertexConsumer color(int r, int g, int b, int a) {
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) {
             this.r = r;
             this.g = g;
             this.b = b;
@@ -685,28 +685,25 @@ public final class LimbYsmPieces {
             return this;
         }
 
-        @Override public VertexConsumer uv(float u, float v) {
+        @Override public VertexConsumer setUv(float u, float v) {
             this.u = u;
             this.v = v;
             return this;
         }
 
-        @Override public VertexConsumer overlayCoords(int u, int v) { return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
 
-        @Override public VertexConsumer uv2(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
 
-        @Override public VertexConsumer normal(float x, float y, float z) {
+        @Override public VertexConsumer setNormal(float x, float y, float z) {
             nx = x;
             ny = y;
             nz = z;
+            finishVertex();
             return this;
         }
 
-        @Override public void defaultColor(int r, int g, int b, int a) { color(r, g, b, a); }
-
-        @Override public void unsetDefaultColor() { color(255, 255, 255, 255); }
-
-        @Override public void endVertex() {
+        private void finishVertex() {
             vertexCount++;
             minY = Math.min(minY, y);
             maxY = Math.max(maxY, y);
@@ -766,10 +763,10 @@ public final class LimbYsmPieces {
             worldBuffers.setAccessible(true);
             boolean fabric = Platform.isFabric();
             String ysm = "com.elfmcys.yesstevemodel.";
-            Class<?> definition = Class.forName(ysm + (fabric ? "oO0OoOoO0000oOOO0OO0O0oo" : "OOoOoooOOooO0o0000o0O0o0"));
-            Class<?> renderer = Class.forName(ysm + (fabric ? "oo0o0o0O0o0o00OOOOOooOOo" : "ooOOo000OOO0ooO0oo0ooooO"));
-            rest = definition.getMethod(fabric ? "OoooO000OO0OoO0o0o0ooooO" : "o0OOooo0o0OO00OoOOOo0o0O");
-            render = renderer.getMethod(fabric ? "OoOo0OooO0OOO0Oo00000o00" : "Oo0Oo0o00O00Oo0OOoOOoooo",
+            Class<?> definition = Class.forName(ysm + (fabric ? "OOO0o0oOO00oO0ooO0OoO0oO" : "O0OOo0OoOoo0o0o0oO000o00"));
+            Class<?> renderer = Class.forName(ysm + (fabric ? "o0oOOOOooOOo0OOo00oo00O0" : "OoooOoo0o0000O0o00o0O0Oo"));
+            rest = definition.getMethod(fabric ? "Ooo0OOOOO00O0Oo0oo0OOOo0" : "oOoo00O0o0oO0o0oO00OO0O0");
+            render = renderer.getMethod(fabric ? "OO0ooo0OooOoO0OoO0ooOO0o" : "oOo0OO0O0o000OO0O000oo0o",
                     VertexConsumer.class, PoseStack.Pose.class, definition, float[].class, float[].class,
                     int.class, int.class, int.class, int.class, float.class, float.class, float.class, float.class);
         }

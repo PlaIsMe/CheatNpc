@@ -10,11 +10,11 @@ pluginManagement {
             content { includeGroupByRegex 'dev.architectury.*'; includeGroupByRegex 'architectury-plugin.*' }
         }
         maven {
-            url = 'https://maven.minecraftforge.net/'
+            url = 'https://maven.neoforged.net/releases'
             content { includeGroupByRegex 'net.minecraftforge.*'; includeGroupByRegex 'de.oceanlabs.*' }
         }
         maven { url = 'https://libraries.minecraft.net/'; content { includeGroup 'com.mojang' } }
     }
 }
 rootProject.name = 'CheatNPC'
-include 'common', 'fabric', 'forge'
+include 'common', 'fabric', 'neoforge'

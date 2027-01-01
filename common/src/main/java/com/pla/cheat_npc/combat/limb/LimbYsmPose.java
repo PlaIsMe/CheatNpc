@@ -4,7 +4,7 @@ import com.pla.cheat_npc.CheatNpc;
 import com.pla.cheat_npc.client.compat.YsmBoneLayout;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.architectury.platform.Platform;
+import com.pla.smart_npc.compat.YesSteveModelCompat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -85,7 +85,7 @@ public final class LimbYsmPose implements AutoCloseable {
     }
 
     public static boolean available() {
-        return !failed && Platform.isModLoaded("yes_steve_model");
+        return !failed && LimbByLimbPower.isSupported() && YesSteveModelCompat.isSupported();
     }
 
     public static LimbYsmPose sample(AbstractClientPlayer player, float partialTick) {

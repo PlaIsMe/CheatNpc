@@ -172,7 +172,7 @@ public final class CreativeNpcGoal extends Goal {
     public void saveHand(CompoundTag tag) {
         if (attackTarget != null && npc.getMainHandItem() == weapon) {
             var hands = tag.getList("HandItems", Tag.TAG_COMPOUND);
-            if (!hands.isEmpty()) hands.set(0, previousHand.save(new CompoundTag()));
+            if (!hands.isEmpty()) hands.set(0, previousHand.saveOptional(npc.registryAccess()));
         }
     }
 

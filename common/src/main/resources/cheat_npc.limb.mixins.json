@@ -1,11 +1,11 @@
 {
   "required": true,
   "package": "com.pla.cheat_npc.combat.limb.mixin",
-  "compatibilityLevel": "JAVA_17",
+  "compatibilityLevel": "JAVA_21",
   "mixins": ["LimbNetworkMixin", "LimbServerLevelAccess", "LimbBodiesMixin", "LimbGrabGeometryMixin"],
-  "client": ["LimbGrabClientMixin", "LimbActorRenderMixin", "LimbClientRiderMixin", "LimbGrabSceneMixin", "LimbFirstPersonYsmMixin",
+  "client": ["NpcYsmRendererAccess", "LimbGrabClientMixin", "LimbActorRenderMixin", "LimbClientRiderMixin", "LimbGrabSceneMixin", "LimbFirstPersonYsmMixin",
     "LimbYsmBufferMixin", "LimbYsmSeveredMixin", "LimbYsmHeadMixin", "LimbCorpseBodyMixin", "LimbCorpsePresenceMixin",
-    "LimbFirstPersonItemsMixin", "LimbSplitRendererMixin", "LimbSplitRemainsMixin", "LimbSplitSkinMixin", "LimbSplitBaseMixin", "LimbYsmSplitPlayerMixin"],
+    "LimbFirstPersonItemsMixin", "LimbSplitRendererMixin", "LimbSplitRemainsMixin", "LimbSplitSkinMixin", "LimbSplitBaseMixin"],
   "injectors": { "defaultRequire": 1 },
   "minVersion": "0.8"
 }

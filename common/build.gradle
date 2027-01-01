@@ -1,12 +1,12 @@
-architectury { common('fabric', 'forge') }
+architectury { common('fabric', 'neoforge') }
 
-// The common module uses the shared mappings. Forge applies SRG when it builds its own jar.
-tasks.named('remapJar') { targetNamespace.set('intermediary') }
-tasks.named('remapSourcesJar') { targetNamespace.set('intermediary') }
+// Keep the existing Ten Rings integration available for later versions.
+sourceSets.main.java.exclude 'com/pla/cheat_npc/combat/tenrings/**'
+sourceSets.main.resources.exclude 'cheat_npc.doomsday.mixins.json'
+
 
 dependencies {
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     modImplementation "dev.architectury:architectury:${rootProject.architectury_version}"
-    // Common resolves the Fabric release because both use Intermediary before Loom remaps them.
-    modCompileOnly "curse.maven:smart-npc-1709932:${rootProject.smart_npc_fabric_file}"
+    modCompileOnly "curse.maven:smart-npc-1709932:10731142"
 }

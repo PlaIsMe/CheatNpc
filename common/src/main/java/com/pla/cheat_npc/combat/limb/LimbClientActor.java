@@ -7,6 +7,7 @@ import com.pla.smart_npc.entity.PlayerNpcEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -204,13 +205,10 @@ public final class LimbClientActor {
         }
 
         @Override
-        public ResourceLocation getSkinTextureLocation() {
-            return skin == null ? super.getSkinTextureLocation() : skin;
-        }
-
-        @Override
-        public String getModelName() {
-            return model;
+        public PlayerSkin getSkin() {
+            if (skin == null) return super.getSkin();
+            PlayerSkin.Model shape = "slim".equals(model) ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE;
+            return new PlayerSkin(skin, null, null, null, shape, false);
         }
 
         @Override

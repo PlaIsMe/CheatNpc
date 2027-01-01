@@ -7,8 +7,10 @@ import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 
@@ -17,11 +19,11 @@ public final class LimbGrabber extends ServerPlayer {
     private final PlayerNpcEntity npc;
 
     LimbGrabber(ServerLevel level, PlayerNpcEntity npc) {
-        super(level.getServer(), level, new GameProfile(npc.getUUID(), npc.getName().getString()));
+        super(level.getServer(), level, new GameProfile(npc.getUUID(), npc.getName().getString()), ClientInformation.createDefault());
         this.npc = npc;
         setId(npc.getId());
         copyNpc();
-        connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), this) {
+        connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), this, CommonListenerCookie.createInitial(getGameProfile(), false)) {
             @Override
             public void send(Packet<?> packet, PacketSendListener listener) {
                 if (packet instanceof ClientboundSetPassengersPacket) level.getChunkSource().broadcast(npc, packet);

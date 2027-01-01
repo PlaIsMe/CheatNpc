@@ -28,8 +28,8 @@ public final class YsmBoneLayout {
 
     public static Method[] restRotationMethods(Class<?> bone) throws NoSuchMethodException {
         String[] names = Platform.isFabric()
-                ? new String[]{"O00oOOOo0ooOoo0o00o00OoO", "ooO0OOoo0o0OoO00oOO0o0o0", "O0Oo000000o0OO0OOoooOoo0"}
-                : new String[]{"Oo00o0OooOOo0ooOoo0oO0o0", "o0OOO0o0o0OOo000oO00o00O", "O0OooOo0oOOoOoOoOooO000o"};
+                ? new String[]{"o0o0oO0o00o0ooOooO00O0OO", "oo0ooOoOO00ooO0OoOOoOoOo", "O0O00O0000OoOooO0OO00Ooo"}
+                : new String[]{"ooOooOO0oO00o00o0o0oOOoO", "OOo0O00Ooo00O0Ooo0OoOo0o", "OO0Oo0O00OOOo0oOo0oooooO"};
         return new Method[]{bone.getMethod(names[0]), bone.getMethod(names[1]), bone.getMethod(names[2])};
     }
 
@@ -41,13 +41,13 @@ public final class YsmBoneLayout {
     public static Vector3f pivot(Object bone) throws ReflectiveOperationException {
         Class<?> type = bone.getClass();
         String[] axes = Platform.isFabric()
-                ? new String[]{"OOO0OOOoO0oOooO00Oo00oOO", "OO0OOo0o0oOOOOoOO00O0o0O", "o0OO00OoOo0oOoOOo0OOOO00"}
-                : new String[]{"Ooooo0oooO0oooOOOoO0000O", "oo0OoO00oOoo000O0000o0oo", "oooooooOOoOOoO00OooOo00O"};
+                ? new String[]{"OooOO0000OoO00o00OoOooOo", "oOoO0OOO000OooO0OoooOOO0", "Oo0OO0o0Ooo0OO0o0oOo00oo"}
+                : new String[]{"O0o0OoOOooOo0O0OOoo0Oo00", "OoooO0OO0000O00oo0Oo00OO", "oOOO00ooO0oOOoOOo0OoOOOo"};
         return new Vector3f((float) type.getMethod(axes[0]).invoke(bone), (float) type.getMethod(axes[1]).invoke(bone),
                 (float) type.getMethod(axes[2]).invoke(bone));
     }
 
     private static String nameMethod() {
-        return Platform.isFabric() ? "OoOo0OooO0OOO0Oo00000o00" : "Oo0Oo0o00O00Oo0OOoOOoooo";
+        return Platform.isFabric() ? "OO0ooo0OooOoO0OoO0ooOO0o" : "oOo0OO0O0o000OO0O000oo0o";
     }
 }

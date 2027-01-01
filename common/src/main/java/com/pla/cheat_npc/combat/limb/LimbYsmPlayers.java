@@ -19,7 +19,7 @@ public final class LimbYsmPlayers {
     public static boolean renders(Entity entity) {
         if (!(entity instanceof Player player) || player.isSpectator() || unavailable || !LimbYsmPose.available()) return false;
         try {
-            if (bindings == null) bindings = new Bindings(Platform.isFabric());
+            if (bindings == null) bindings = new Bindings();
             return bindings.renders(player);
         } catch (ReflectiveOperationException | LinkageError failure) {
             unavailable = true;
@@ -28,36 +28,28 @@ public final class LimbYsmPlayers {
     }
 
     private static final class Bindings {
-        private final Method available, getSetting, attachment, resolve, ready;
+        private final Method available, getSetting, attachment, ready;
         private final Field disableSelf, disableOthers;
-        private final Object capability;
 
-        Bindings(boolean fabric) throws ReflectiveOperationException {
+        Bindings() throws ReflectiveOperationException {
             available = type("YesSteveModel").getMethod("isAvailable");
-            Class<?> config = type(fabric ? "oooOOOooo0Oo000OooO00o0o" : "OoOoOOoOOoOo0OooOOoO00Oo");
-            disableSelf = config.getField(fabric ? "o0OOoooO000O0O0oo0O0o00o" : "O00OOOooOoooOoo0o0o0oO0O");
-            disableOthers = config.getField(fabric ? "Ooo0OOoO0oooOoO0OoOo0Oo0" : "oOOOo0OOO0ooooo0O00OO0o0");
+            boolean fabric = Platform.isFabric();
+            Class<?> config = type(fabric ? "oOoOoo0000O0oO0oO0ooooO0" : "oOOoO0O0ooOo00O0o0OOOo0O");
+            disableSelf = config.getField(fabric ? "ooOoOOO00Oo0o0oO0Ooo0oO0" : "OO000o0ooOooooOOOOO0Ooo0");
+            disableOthers = config.getField(fabric ? "ooOo0o0o0oOoOoOOOo0o0o00" : "OOo0o0000Ooo0o00OO0oOOoO");
             getSetting = disableSelf.getType().getMethod("get");
-            ready = type(fabric ? "ooO0OOoo0o0OoO00oOO0o0o0" : "o0OOO0o0o0OOo000oO00o00O")
-                    .getMethod(fabric ? "O0ooOOO0O0o0OO0OOo0Ooo0O" : "o0ooooOo0o000OOo0oO00OoO");
-            if (fabric) {
-                attachment = Player.class.getMethod("o00O00o0Oo0O0oOO00oOOOO0");
-                capability = null;
-                resolve = null;
-            } else {
-                Field key = type("O0OooOo0oOOoOoOoOooO000o").getField("Oo0Oo0o00O00Oo0OOoOOoooo");
-                capability = key.get(null);
-                attachment = Player.class.getMethod("getCapability", key.getType());
-                resolve = attachment.getReturnType().getMethod("resolve");
-            }
+            Class<?> playerAnimation = type(fabric ? "oo0ooOoOO00ooO0OoOOoOoOo" : "OoooO0OO0000O00oo0Oo00OO");
+            attachment = fabric ? Player.class.getMethod("ooOo0o0o0oOoOoOOOo0o0o00")
+                    : playerAnimation.getMethod("oOoo00O0o0oO0o0oO00OO0O0", Player.class);
+            ready = playerAnimation.getMethod(fabric ? "oO0OOo00OoOoo0o0oo0o00O0" : "oOooO00OOooOO0ooo000o0o0");
         }
 
         boolean renders(Player player) throws ReflectiveOperationException {
             if (!Boolean.TRUE.equals(available.invoke(null))) return false;
             Field disabled = player == Minecraft.getInstance().player ? disableSelf : disableOthers;
             if (Boolean.TRUE.equals(getSetting.invoke(disabled.get(null)))) return false;
-            Object result = capability == null ? attachment.invoke(player) : resolve.invoke(attachment.invoke(player, capability));
-            Object animation = ((Optional<?>) result).orElse(null);
+            Object data = Platform.isFabric() ? attachment.invoke(player) : attachment.invoke(null, player);
+            Object animation = ((Optional<?>) data).orElse(null);
             return animation != null && Boolean.TRUE.equals(ready.invoke(animation));
         }
 

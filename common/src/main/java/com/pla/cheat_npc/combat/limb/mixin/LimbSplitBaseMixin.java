@@ -22,11 +22,11 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class LimbSplitBaseMixin {
     // Stumps.submit has already drawn the complete YSM body at this point.
     @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
     private void cheatNpc$skipDuplicateLimbs(EntityModel<?> model, PoseStack poses, VertexConsumer buffer, int light, int overlay,
-                                             float red, float green, float blue, float alpha, Operation<Void> original) {
+                                             int color, Operation<Void> original) {
         if (model instanceof PlayerModel<?> && LimbYsmPieces.splitDrawn()) return;
-        original.call(model, poses, buffer, light, overlay, red, green, blue, alpha);
+        original.call(model, poses, buffer, light, overlay, color);
     }
 
     // Full-size vanilla equipment would float above a compact YSM victim, and

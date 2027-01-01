@@ -2,10 +2,12 @@ package com.pla.cheat_npc.entity.ai;
 
 import com.pla.cheat_npc.CheatNpc;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.ArmorItem;
@@ -14,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
@@ -44,11 +47,11 @@ public final class CreativeItemsAi {
             if (!item.isEnabled(features) || item == Items.AIR || item == Items.KNOWLEDGE_BOOK) continue;
             gifts.add(item);
             ItemStack stack = item.getDefaultInstance();
-            if (item instanceof SwordItem || stack.getAttributeModifiers(EquipmentSlot.MAINHAND).containsKey(Attributes.ATTACK_DAMAGE)) {
+            if (item instanceof SwordItem || hasModifier(stack, EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE)) {
                 weapons.add(item);
             }
-            EquipmentSlot slot = Mob.getEquipmentSlotForItem(stack);
-            if (armor.containsKey(slot) && (item instanceof ArmorItem || stack.getAttributeModifiers(slot).containsKey(Attributes.ARMOR))) {
+            EquipmentSlot slot = npc.getEquipmentSlotForItem(stack);
+            if (armor.containsKey(slot) && (item instanceof ArmorItem || hasModifier(stack, slot, Attributes.ARMOR))) {
                 armor.get(slot).add(item);
             }
             if (item instanceof BlockItem block && block.getBlock().defaultBlockState().getFluidState().isEmpty()
@@ -57,6 +60,11 @@ public final class CreativeItemsAi {
             }
         }
         cachedFeatures = features;
+    }
+
+    private static boolean hasModifier(ItemStack stack, EquipmentSlot slot, Holder<Attribute> attribute) {
+        return stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).modifiers().stream()
+                .anyMatch(entry -> entry.slot().test(slot) && entry.attribute().equals(attribute));
     }
 
     public static ItemStack gift(PlayerNpcEntity npc) {
