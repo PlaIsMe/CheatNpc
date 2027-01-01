@@ -1,38 +1,47 @@
 package com.pla.cheat_npc.combat.tenrings.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.pla.cheat_npc.combat.tenrings.DoomsdayActorRender;
-import com.pla.smart_npc.clazz.FakePlayer;
-import com.pla.smart_npc.client.renderer.FakePlayerRenderer;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.pla.cheat_npc.combat.NpcDisplay;
+import com.pla.cheat_npc.combat.tenrings.DoomsdayClientView;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.Entity;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = FakePlayerRenderer.class, remap = false)
-abstract class NpcWorldActorMixin extends HumanoidMobRenderer<FakePlayer, PlayerModel<FakePlayer>> {
-    protected NpcWorldActorMixin(EntityRendererProvider.Context context, PlayerModel<FakePlayer> model, float radius) {
-        super(context, model, radius);
+import java.util.Map;
+import java.util.UUID;
+
+@Pseudo
+@Mixin(targets = "dev.tenrings.RingsClient", remap = false)
+abstract class NpcWorldActorMixin {
+    @Shadow @Final private static Map<UUID, ?> shows;
+
+    @Inject(method = "<clinit>", at = @At("TAIL"))
+    private static void cheatNpc$trackShows(CallbackInfo ci) {
+        DoomsdayClientView.bindShows(shows);
     }
 
-    @Shadow protected abstract boolean shouldShowName(FakePlayer player);
+    @Inject(method = "clear", at = @At("TAIL"))
+    private static void cheatNpc$clearActor(CallbackInfo ci) {
+        DoomsdayClientView.clear();
+    }
 
-    @Inject(method = {
-            "render(Lcom/pla/smart_npc/clazz/FakePlayer;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
-            "render(Lcom/pla/smart_npc/clazz/FakePlayer;FFLnet/minecraft/class_4587;Lnet/minecraft/class_4597;I)V"
-    }, at = @At("HEAD"), cancellable = true)
-    private void cheatNpc$worldActor(FakePlayer player, float yaw, float partial, PoseStack poses, MultiBufferSource buffers, int light, CallbackInfo ci) {
-        if (!(player instanceof PlayerNpcEntity npc)) return;
-        var access = (NpcYsmRendererAccess) this;
-        if (DoomsdayActorRender.world(npc, access.cheatNpc$ysm(), poses, buffers, light, partial)) {
-            if (shouldShowName(player)) renderNameTag(player, player.getDisplayName(), poses, buffers, light);
-            ci.cancel();
-        }
+    @ModifyExpressionValue(method = "caster", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getEntity(I)Lnet/minecraft/world/entity/Entity;"))
+    private static Entity cheatNpc$worldActor(Entity entity) {
+        return entity instanceof PlayerNpcEntity npc && DoomsdayClientView.performing(npc) ? NpcDisplay.of(npc) : entity;
+    }
+
+    // Leaving an NPC film returns the viewer to free movement. The NPC keeps its pose.
+    @Inject(method = "dancing", at = @At("HEAD"), cancellable = true)
+    private static void cheatNpc$continueCast(@Coerce Object show, AbstractClientPlayer actor, CallbackInfoReturnable<Boolean> cir) {
+        if (actor instanceof NpcDisplay) cir.setReturnValue(true);
     }
 }

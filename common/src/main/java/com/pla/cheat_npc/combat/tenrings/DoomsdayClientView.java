@@ -1,33 +1,40 @@
 package com.pla.cheat_npc.combat.tenrings;
 
-import com.mojang.authlib.GameProfile;
-import com.pla.smart_npc.client.renderer.FakePlayerTextureUtils;
+import com.pla.cheat_npc.combat.NpcDisplay;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import dev.architectury.platform.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.item.ItemStack;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 
 /** Supplies the actor to Doomsday's own directed film. Esc and V stay in Doomsday. */
 public final class DoomsdayClientView {
+    private static Map<UUID, ?> shows = Map.of();
+
     private static ClientLevel level;
-    private static final Map<PlayerNpcEntity, WeakReference<Display>> WORLD_ACTORS = new WeakHashMap<>();
     private static int entityId;
-    private static Display display;
+    private static NpcDisplay display;
     private static UUID renderingActor;
     private static Selection pendingActor;
+
+    public static void clear() {
+        display = null;
+        level = null;
+        renderingActor = null;
+        if (pendingActor != null && pendingActor.level != Minecraft.getInstance().level) pendingActor = null;
+    }
+
+    public static void bindShows(Map<UUID, ?> active) {
+        shows = active;
+    }
+
+    public static boolean performing(PlayerNpcEntity npc) {
+        return shows.containsKey(npc.getUUID());
+    }
 
     private DoomsdayClientView() {}
 
@@ -62,19 +69,15 @@ public final class DoomsdayClientView {
         }
         if (!NearbyFilm.canOpen(packet)) return false;
         // Native packets already use Ten Rings' nearby radius and carry the NPC's entity UUID.
-        for (var entity : current.entitiesForRendering()) {
-            if (entity instanceof PlayerNpcEntity npc && owner.equals(npc.getUUID())) {
-                useActor(current, npc.getId(), owner);
-                return true;
-            }
-        }
-        return false;
+        if (!(current.getEntity(owner) instanceof PlayerNpcEntity npc)) return false;
+        useActor(current, npc.getId(), owner);
+        return true;
     }
 
     public static AbstractClientPlayer actor(AbstractClientPlayer player) {
         if (!validLevel() || renderingActor == null) return player;
         PlayerNpcEntity npc = filmNpc();
-        if (npc != null) return display(npc);
+        if (npc != null) display = NpcDisplay.of(npc);
         return display != null ? display : player;
     }
 
@@ -87,23 +90,6 @@ public final class DoomsdayClientView {
         return level.getEntity(entityId) instanceof PlayerNpcEntity npc && npc.getUUID().equals(owner) ? npc : null;
     }
 
-    static AbstractClientPlayer display(PlayerNpcEntity npc) {
-        Display player;
-        if (npc.getUUID().equals(renderingActor)) {
-            if (display == null) display = new Display(npc);
-            player = display;
-        } else {
-            WeakReference<Display> previous = WORLD_ACTORS.get(npc);
-            player = previous == null ? null : previous.get();
-            if (player == null) {
-                player = new Display(npc);
-                WORLD_ACTORS.put(npc, new WeakReference<>(player));
-            }
-        }
-        player.copyFrom(npc);
-        return player;
-    }
-
     private static boolean validLevel() {
         return level != null && level == Minecraft.getInstance().level;
     }
@@ -112,24 +98,18 @@ public final class DoomsdayClientView {
 
     private static final class NearbyFilm {
         private static final Field OWN = field("dev.tenrings.RingsClient", "own");
-        private static final String SETTINGS = Platform.isFabric() ? "dev.tenrings.Settings" : "dev.tenrings.TenRings";
-        private static final Field NEARBY = field(SETTINGS, Platform.isFabric() ? "nearby" : "SHOW_NEARBY");
-        private static final Field FILM = field(SETTINGS, Platform.isFabric() ? "film" : "SHOW_FILM");
+        private static final String SETTINGS = "dev.tenrings.Settings";
+        private static final Field NEARBY = field(SETTINGS, "nearby");
+        private static final Field FILM = field(SETTINGS, "film");
         private static final Method AGE = packetMethod("age");
 
         static boolean canOpen(Object packet) {
             if (OWN == null || NEARBY == null || FILM == null || AGE == null) return false;
             try {
-                return OWN.get(null) == null && (int) AGE.invoke(packet) == 0 && value(NEARBY) && value(FILM);
+                return OWN.get(null) == null && (int) AGE.invoke(packet) == 0 && NEARBY.getBoolean(null) && FILM.getBoolean(null);
             } catch (ReflectiveOperationException error) {
                 return false;
             }
-        }
-
-        private static boolean value(Field field) throws ReflectiveOperationException {
-            Object setting = field.get(null);
-            if (setting instanceof Boolean enabled) return enabled;
-            return Boolean.TRUE.equals(setting.getClass().getMethod("get").invoke(setting));
         }
 
         private static Field field(String owner, String name) {
@@ -150,59 +130,6 @@ public final class DoomsdayClientView {
             } catch (ReflectiveOperationException | LinkageError error) {
                 return null;
             }
-        }
-    }
-
-    /** Detached visual actor for native player rendering on Smart NPC 1.0.10 and later. */
-    private static final class Display extends RemotePlayer {
-        private int lastTick = -1;
-        private ResourceLocation skin;
-        private String model = "default";
-
-        Display(PlayerNpcEntity npc) {
-            super((ClientLevel) npc.level(), new GameProfile(npc.getUUID(), npc.getName().getString()));
-        }
-
-        void copyFrom(PlayerNpcEntity npc) {
-            setPos(npc.getX(), npc.getY(), npc.getZ());
-            setYRot(npc.getYRot());
-            setXRot(npc.getXRot());
-            yBodyRotO = npc.yBodyRotO;
-            yBodyRot = npc.yBodyRot;
-            setPose(npc.getPose());
-            setInvisible(npc.isInvisible());
-            setHealth(npc.getHealth());
-            deathTime = npc.deathTime;
-
-            if (lastTick == npc.tickCount) return;
-            lastTick = npc.tickCount;
-            walkAnimation.update(npc.walkAnimation.speed(), 1.0f);
-            skin = FakePlayerTextureUtils.getPlayerSkin(npc);
-            model = FakePlayerTextureUtils.getPlayerSkinType(npc.getProfile()) == FakePlayerTextureUtils.SkinType.SLIM ? "slim" : "default";
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                ItemStack item = npc.getItemBySlot(slot);
-                if (!ItemStack.matches(getItemBySlot(slot), item)) setItemSlot(slot, item.copy());
-            }
-        }
-
-        @Override
-        public ResourceLocation getSkinTextureLocation() {
-            return skin == null ? super.getSkinTextureLocation() : skin;
-        }
-
-        @Override
-        public String getModelName() {
-            return model;
-        }
-
-        @Override
-        public boolean isSpectator() {
-            return false;
-        }
-
-        @Override
-        public boolean isModelPartShown(PlayerModelPart part) {
-            return true;
         }
     }
 }

@@ -2,7 +2,7 @@ package com.pla.cheat_npc.neoforge.client;
 
 import com.pla.cheat_npc.CheatNpc;
 import com.pla.cheat_npc.config.CheatConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -15,7 +15,7 @@ import java.io.IOException;
 public final class CheatConfigScreen extends Screen {
     private final Screen parent;
     private String creative;
-    private final double tenRings;
+    private String tenRings;
     private String limb;
     private Button save;
     private boolean saveFailed;
@@ -26,7 +26,7 @@ public final class CheatConfigScreen extends Screen {
         CheatConfig.load();
         CheatConfig config = CheatConfig.get();
         creative = Double.toString(config.creativeChance());
-        tenRings = config.tenRingsChance();
+        tenRings = Double.toString(config.tenRingsChance());
         limb = Double.toString(config.limbByLimbChance());
     }
 
@@ -36,14 +36,15 @@ public final class CheatConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int top = height / 2 - 55;
+        int top = height / 2 - 65;
         save = addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> saveChanges())
-                .bounds(width / 2 - 104, top + 68, 100, 20).build());
+                .bounds(width / 2 - 104, top + 91, 100, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
-                .bounds(width / 2 + 4, top + 68, 100, 20).build());
+                .bounds(width / 2 + 4, top + 91, 100, 20).build());
 
         addChanceField("creative", top, creative, value -> creative = value);
         addChanceField("limb", top + 23, limb, value -> limb = value);
+        addChanceField("ten_rings", top + 46, tenRings, value -> tenRings = value);
         updateSaveButton();
     }
 
@@ -61,12 +62,13 @@ public final class CheatConfigScreen extends Screen {
 
     private void updateSaveButton() {
         save.active = CheatConfig.validChance(parse(creative))
+                && CheatConfig.validChance(parse(tenRings))
                 && CheatConfig.validChance(parse(limb));
     }
 
     private void saveChanges() {
         try {
-            CheatConfig.save(new CheatConfig(parse(creative), tenRings, parse(limb)));
+            CheatConfig.save(new CheatConfig(parse(creative), parse(tenRings), parse(limb)));
             onClose();
         } catch (IOException | RuntimeException error) {
             saveFailed = true;
@@ -88,19 +90,19 @@ public final class CheatConfigScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
-        int top = height / 2 - 55;
-        graphics.drawCenteredString(font, title, width / 2, top - 26, 0xffffff);
-        graphics.drawString(font, label("creative"), width / 2 - 104, top + 5, 0xffffff);
-        graphics.drawString(font, label("limb"), width / 2 - 104, top + 28, 0xffffff);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        int top = height / 2 - 65;
+        graphics.centeredText(font, title, width / 2, top - 26, 0xffffffff);
+        graphics.text(font, label("creative"), width / 2 - 104, top + 5, 0xffffffff);
+        graphics.text(font, label("limb"), width / 2 - 104, top + 28, 0xffffffff);
+        graphics.text(font, label("ten_rings"), width / 2 - 104, top + 51, 0xffffffff);
         String help = saveFailed ? "save_failed" : minecraft.getConnection() != null && !minecraft.hasSingleplayerServer()
                 ? "remote" : "hint";
-        graphics.drawCenteredString(font, label(help), width / 2, top + 50, saveFailed || !save.active ? 0xff7777 : 0xb0b0b0);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(font, label(help), width / 2, top + 73, saveFailed || !save.active ? 0xffff7777 : 0xffb0b0b0);
     }
 }

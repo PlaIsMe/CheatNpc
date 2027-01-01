@@ -9,8 +9,7 @@ import com.pla.smart_npc.entity.ai.FarmAi;
 import com.pla.smart_npc.entity.ai.PlacingBlockAi;
 import com.pla.smart_npc.util.PlayerNpcHomeUtil;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +17,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -144,7 +143,7 @@ public final class CreativeNpcGoal extends Goal {
     }
 
     private void placeBlock(ServerLevel level) {
-        if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) return;
         ItemStack item = CreativeItemsAi.block(npc);
         BlockState state = ((BlockItem) item.getItem()).getBlock().defaultBlockState();
         for (int i = 0; i < 8; i++) {
@@ -169,10 +168,9 @@ public final class CreativeNpcGoal extends Goal {
         npc.setYBodyRot(npc.getYHeadRot());
     }
 
-    public void saveHand(CompoundTag tag) {
+    public void saveHand(ValueOutput tag) {
         if (attackTarget != null && npc.getMainHandItem() == weapon) {
-            var hands = tag.getList("HandItems", Tag.TAG_COMPOUND);
-            if (!hands.isEmpty()) hands.set(0, previousHand.saveOptional(npc.registryAccess()));
+            tag.store("CheatNpcPreviousHand", ItemStack.OPTIONAL_CODEC, previousHand);
         }
     }
 

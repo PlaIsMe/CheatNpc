@@ -2,6 +2,7 @@ package com.pla.cheat_npc.combat.tenrings;
 
 import com.mojang.authlib.GameProfile;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -12,11 +13,11 @@ public final class DoomsdayCaster extends ServerPlayer {
     private final ServerPlayer viewer;
     private final boolean automatic;
     DoomsdayCaster(PlayerNpcEntity npc, ServerLevel level, ServerPlayer viewer, boolean preview, boolean automatic) {
-        super(level.getServer(), level, new GameProfile(npc.getUUID(), npc.getName().getString()));
+        super(level.getServer(), level, new GameProfile(npc.getUUID(), npc.getName().getString()), ClientInformation.createDefault());
         this.npc = npc;
         this.viewer = viewer;
         this.automatic = automatic;
-        moveTo(npc.getX(), npc.getY(), npc.getZ(), npc.getYRot(), npc.getXRot());
+        snapTo(npc.getX(), npc.getY(), npc.getZ(), npc.getYRot(), npc.getXRot());
         setShiftKeyDown(preview);
     }
 
@@ -29,7 +30,7 @@ public final class DoomsdayCaster extends ServerPlayer {
     }
 
     @Override
-    public boolean isAlliedTo(Entity entity) {
+    public boolean considersEntityAsAlly(Entity entity) {
         return entity == npc || npc.isAlliedTo(entity);
     }
 

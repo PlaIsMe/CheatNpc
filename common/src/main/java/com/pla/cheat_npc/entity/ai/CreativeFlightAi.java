@@ -16,7 +16,7 @@ public final class CreativeFlightAi {
         for (int i = 0; i < 7; i++) {
             double x = npc.getX() + random.nextIntBetweenInclusive(-9, 9);
             double z = npc.getZ() + random.nextIntBetweenInclusive(-9, 9);
-            double y = Mth.clamp(flightHeight + random.nextIntBetweenInclusive(-2, 6), level.getMinBuildHeight() + 2, level.getMaxBuildHeight() - 3);
+            double y = Mth.clamp(flightHeight + random.nextIntBetweenInclusive(-2, 6), level.getMinY() + 2, level.getMaxY() - 3);
             Vec3 point = new Vec3(x, y, z);
             AABB body = npc.getBoundingBox().move(point.subtract(npc.position()));
             if (loaded(level, body) && level.noCollision(npc, body)) return point;

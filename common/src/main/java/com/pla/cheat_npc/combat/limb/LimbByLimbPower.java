@@ -93,10 +93,10 @@ public final class LimbByLimbPower implements CombatPower {
         String target = StringArgumentType.getString(context, "target");
         if (target.startsWith("@")) {
             var reader = new StringReader(target);
-            var selector = new EntitySelectorParser(reader, context.getSource().hasPermission(2)).parse();
+            var selector = new EntitySelectorParser(reader, Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(context.getSource())).parse();
             reader.skipWhitespace();
             if (reader.canRead()) throw CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownArgument().createWithContext(reader);
-            return selector.findEntities(context.getSource().withLevel(level).withPosition(npc.position()).withEntity(npc))
+            return selector.findEntities(context.getSource().withLevel(level).withPosition(npc.position()))
                     .stream().filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).toList();
         }
         String name = target.startsWith("\"") || target.startsWith("'") ? new StringReader(target).readString() : target.strip();
@@ -186,7 +186,7 @@ public final class LimbByLimbPower implements CombatPower {
             victim.positionRider(grabber);
             npc.setPos(grabber.position());
         } else if (victim.getVehicle() == grabber) {
-            LimbShortArms.begin();
+            LimbShortArms.begin(victim);
             try {
                 ((LimbServerLevelAccess) sequence.level).cheatNpc$tickPassenger(grabber, victim);
             } finally {
@@ -253,7 +253,7 @@ public final class LimbByLimbPower implements CombatPower {
         sequence.tearAt = now + SETTLE_TICKS;
         if (victim.getVehicle() == grabber) {
             sequence.lifted = true;
-            LimbShortArms.begin();
+            LimbShortArms.begin(victim);
             try {
                 grabber.positionRider(victim);
             } finally {

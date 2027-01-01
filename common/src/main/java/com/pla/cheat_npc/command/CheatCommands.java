@@ -22,12 +22,12 @@ public final class CheatCommands {
     private CheatCommands() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var cheat = Commands.literal("cheat").requires(source -> source.hasPermission(2));
+        var cheat = Commands.literal("cheat").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
         cheat.then(Commands.literal("creative").then(npcArgument()
                 .then(Commands.literal("on").executes(context -> creative(context, true)))
                 .then(Commands.literal("off").executes(context -> creative(context, false)))));
         CheatNpc.combat().addCommands(cheat);
-        dispatcher.register(Commands.literal("smart_npc").requires(source -> source.hasPermission(2)).then(cheat));
+        dispatcher.register(Commands.literal("smart_npc").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).then(cheat));
     }
 
     public static RequiredArgumentBuilder<CommandSourceStack, String> npcArgument() {

@@ -10,12 +10,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.flag.FeatureFlagSet;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.block.Blocks;
 
@@ -47,11 +46,11 @@ public final class CreativeItemsAi {
             if (!item.isEnabled(features) || item == Items.AIR || item == Items.KNOWLEDGE_BOOK) continue;
             gifts.add(item);
             ItemStack stack = item.getDefaultInstance();
-            if (item instanceof SwordItem || hasModifier(stack, EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE)) {
+            if (stack.is(ItemTags.SWORDS) || hasModifier(stack, EquipmentSlot.MAINHAND, Attributes.ATTACK_DAMAGE)) {
                 weapons.add(item);
             }
             EquipmentSlot slot = npc.getEquipmentSlotForItem(stack);
-            if (armor.containsKey(slot) && (item instanceof ArmorItem || hasModifier(stack, slot, Attributes.ARMOR))) {
+            if (armor.containsKey(slot) && (hasModifier(stack, slot, Attributes.ARMOR))) {
                 armor.get(slot).add(item);
             }
             if (item instanceof BlockItem block && block.getBlock().defaultBlockState().getFluidState().isEmpty()

@@ -2,8 +2,7 @@ package com.pla.cheat_npc.combat.limb;
 
 import com.mojang.authlib.GameProfile;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
+import io.netty.channel.ChannelFutureListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
@@ -23,10 +22,10 @@ public final class LimbGrabber extends ServerPlayer {
         this.npc = npc;
         setId(npc.getId());
         copyNpc();
-        connection = new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), this, CommonListenerCookie.createInitial(getGameProfile(), false)) {
+        connection = new ServerGamePacketListenerImpl(level.getServer(), new net.minecraft.network.Connection(PacketFlow.SERVERBOUND), this, CommonListenerCookie.createInitial(getGameProfile(), false)) {
             @Override
-            public void send(Packet<?> packet, PacketSendListener listener) {
-                if (packet instanceof ClientboundSetPassengersPacket) level.getChunkSource().broadcast(npc, packet);
+            public void send(Packet<?> packet, ChannelFutureListener listener) {
+                if (packet instanceof ClientboundSetPassengersPacket passengers) level.getChunkSource().sendToTrackingPlayers(npc, passengers);
             }
         };
     }
@@ -44,7 +43,7 @@ public final class LimbGrabber extends ServerPlayer {
     }
 
     @Override
-    public boolean isAlliedTo(Entity other) {
+    public boolean considersEntityAsAlly(Entity other) {
         return other == npc || npc.isAlliedTo(other);
     }
 

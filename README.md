@@ -2,15 +2,37 @@
 
 Cheat NPC adds creative abilities and optional combat integrations to Smart NPC.
 
-## Minecraft 1.21.1
+## Minecraft 26.3
 
-Install the Cheat NPC 2.0.0 jar for your loader alongside Smart NPC 2.0.11 or later. Use Fabric Loader 0.16.14 or later with Fabric API, or NeoForge 21.1.250 or later in the 21.1 series. Limb by Limb 0.4.2 enables NPC grabs, limb tears and splits. Yes Steve Model 2.6.5 for the matching loader and Minecraft version adds support for custom player and NPC models during those actions.
+Install Cheat NPC 3.0.0 and Smart NPC 3.0.11 on the server and clients. Use Java 25 and either Fabric Loader 0.19.5 or newer with Fabric API, or NeoForge 26.3.0.101 or newer for Minecraft 26.3.
 
-Set the chances in `config/smart_npc/cheat.json` or use Cheat NPC's entry in the NeoForge Mods screen. Operators can use `/smart_npc cheat creative <name> on|off` and, with Limb by Limb installed, `/smart_npc cheat limb <name> <target>`.
+- [Limb by Limb 0.4.2](https://www.curseforge.com/minecraft/mc-mods/limb-by-limb) enables NPC grabs, limb tears and splits. Players, player NPCs and supported mobs can be targets.
+- [Ten Rings ? Doomsday 0.18.0](https://www.curseforge.com/minecraft/mc-mods/ten-rings) enables NPC casts. Select **OpenGL** in Video Settings and restart Minecraft to see the effects. Press Esc to leave the cinematic or V to switch views. Client preferences are in `config/tenrings-client.properties`.
 
-Use Java 21 and run `gradlew.bat assemble` to build the Fabric and NeoForge jars. The `delivery_directory` Gradle property controls where the jars are written. Pass `-PcompatRuntime=true` to add Limb by Limb, YSM and Tiny Config to either loader's development runtime.
+## Configuration
 
-Ten Rings is disabled on this branch. Its source is retained for later Minecraft versions.
+Edit `config/smart_npc/cheat.json` or open Cheat NPC's config screen in the NeoForge Mods menu. On a dedicated server, edit the server's file. The game checks for changes every 40 ticks.
+
+| Setting | Default | When it applies |
+| --- | --- | --- |
+| `creative_chance` | 0.1 | Once per NPC. Creative NPCs fly, throw gifts, equip random gear and place blocks. |
+| `ten_rings_chance` | 0.1 | Once per eligible NPC. NPCs carrying rings can cast in combat with a five-minute cooldown. |
+| `limb_by_limb_chance` | 0.1 | Each combat attempt after a 30?45 second cooldown. A hold can continue with 50%, 20% and 10% chances. |
+
+Use values from 0 to 1. Existing assignments remain when changing a one-time chance. Cautious NPCs skip automatic combat abilities.
+
+## Operator commands
+
+- `/smart_npc cheat creative <name> on|off`
+- `/smart_npc cheat limb <name> <target>` accepts player and NPC names or selectors such as `@e[type=minecraft:creeper]`.
+- `/smart_npc cheat ten_ring <name> preview` shows the cinematic without damage. Run it as a player within 64 blocks of the NPC.
+- `/smart_npc cheat ten_ring <name> cast` damages entities and terrain. Omitting the last argument also casts for real.
+
+Combat commands appear when their matching mod version is installed.
+
+## Building
+
+Run `gradlew.bat assemble` with Java 25 to build Fabric and NeoForge. The `delivery_directory` Gradle property controls where the jars are written. Use `-PcompatRuntime=true` to include both optional combat mods in development runs.
 
 ## License & Use
 GNU GENERAL PUBLIC LICENSE

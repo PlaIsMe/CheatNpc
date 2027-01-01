@@ -3,7 +3,7 @@ package com.pla.cheat_npc.combat;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public interface CombatPower {
     CombatPower NONE = new CombatPower() {};
@@ -35,7 +35,7 @@ public interface CombatPower {
             }
 
             @Override
-            public void saveHand(PlayerNpcEntity npc, CompoundTag tag) {
+            public void saveHand(PlayerNpcEntity npc, ValueOutput tag) {
                 first.saveHand(npc, tag);
                 second.saveHand(npc, tag);
             }
@@ -56,7 +56,7 @@ public interface CombatPower {
 
     default boolean locksTravel(PlayerNpcEntity npc) { return controlsMovement(npc); }
 
-    default void saveHand(PlayerNpcEntity npc, CompoundTag tag) {}
+    default void saveHand(PlayerNpcEntity npc, ValueOutput tag) {}
 
     default void stop(PlayerNpcEntity npc) {}
 }

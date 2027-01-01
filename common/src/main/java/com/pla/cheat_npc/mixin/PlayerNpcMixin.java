@@ -7,13 +7,15 @@ import com.pla.cheat_npc.entity.goal.CreativeNpcGoal;
 import com.pla.cheat_npc.entity.goal.CombatPowerGoal;
 import com.pla.smart_npc.clazz.FakePlayer;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -45,7 +47,7 @@ abstract class PlayerNpcMixin extends FakePlayer implements CheatNpcState.Holder
     public boolean cheatNpcAttack(PlayerNpcEntity target) {
         PlayerNpcEntity npc = cheatNpc$self();
         npc.triggerMainHandAttackAnimation();
-        return super.doHurtTarget(target);
+        return level() instanceof ServerLevel level && super.doHurtTarget(level, target);
     }
 
     @Inject(method = "registerGoals", at = @At("TAIL"))
@@ -67,16 +69,20 @@ abstract class PlayerNpcMixin extends FakePlayer implements CheatNpcState.Holder
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
     private void cheatNpc$fly(Vec3 input, CallbackInfo ci) {
         PlayerNpcEntity npc = cheatNpc$self();
-        if (level() instanceof ServerLevel level && isAlive() && !isPassenger()
-                && (CheatNpc.combat().locksTravel(npc)
-                || !CheatNpc.combat().controlsMovement(npc) && !isNoAi() && cheatNpc$state.creative())) {
+        if (!(level() instanceof ServerLevel level) || !isAlive() || isPassenger()) return;
+        if (CheatNpc.combat().locksTravel(npc)) {
+            // A held mob can push the real NPC away from the stationary grab proxy.
+            npc.setDeltaMovement(Vec3.ZERO);
+            npc.fallDistance = 0;
+            ci.cancel();
+        } else if (!CheatNpc.combat().controlsMovement(npc) && !isNoAi() && cheatNpc$state.creative()) {
             CreativeFlightAi.move(npc, level);
             ci.cancel();
         }
     }
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void cheatNpc$protect(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void cheatNpc$protect(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && (cheatNpc$state.creative() || cheatNpc$state.landing() && source.is(DamageTypeTags.IS_FALL))) {
             cir.setReturnValue(false);
@@ -92,15 +98,16 @@ abstract class PlayerNpcMixin extends FakePlayer implements CheatNpcState.Holder
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void cheatNpc$save(CompoundTag tag, CallbackInfo ci) {
+    private void cheatNpc$save(ValueOutput tag, CallbackInfo ci) {
         cheatNpc$state.save(tag);
         if (cheatNpc$creativeGoal != null) cheatNpc$creativeGoal.saveHand(tag);
         CheatNpc.combat().saveHand(cheatNpc$self(), tag);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void cheatNpc$load(CompoundTag tag, CallbackInfo ci) {
+    private void cheatNpc$load(ValueInput tag, CallbackInfo ci) {
         cheatNpc$state.load(tag);
+        tag.read("CheatNpcPreviousHand", ItemStack.OPTIONAL_CODEC).ifPresent(cheatNpc$self()::setMainHandItemForAi);
     }
 
     @Inject(method = {"tickExplorationClimbFallback", "tickHighIdleDescentRecovery", "tickIdleResourceStuckFallback"},

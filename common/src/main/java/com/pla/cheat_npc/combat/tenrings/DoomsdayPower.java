@@ -14,10 +14,9 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -31,7 +30,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 public final class DoomsdayPower implements CombatPower {
-    private static final ResourceLocation RINGS = new ResourceLocation("tenrings", "ten_rings");
+    private static final Identifier RINGS = Identifier.fromNamespaceAndPath("tenrings", "ten_rings");
     private static final int IMPACT_DISTANCE = 110;
     private static final int PRESSURE_TICK = 332;
     private static final int IMPACT_TICK = 512;
@@ -145,13 +144,12 @@ public final class DoomsdayPower implements CombatPower {
     }
 
     @Override
-    public void saveHand(PlayerNpcEntity npc, CompoundTag tag) {
+    public void saveHand(PlayerNpcEntity npc, ValueOutput tag) {
         ActiveCast cast = active.get(npc);
         Windup windup = windups.get(npc);
         CastHand hand = cast != null ? cast.hand : windup == null ? null : windup.hand;
         if (hand == null || npc.getMainHandItem() != hand.displayed) return;
-        var hands = tag.getList("HandItems", Tag.TAG_COMPOUND);
-        if (!hands.isEmpty()) hands.set(0, hand.previous.save(new CompoundTag()));
+        tag.store("CheatNpcPreviousHand", ItemStack.OPTIONAL_CODEC, hand.previous);
     }
 
     private int force(CommandContext<CommandSourceStack> context, boolean preview) {

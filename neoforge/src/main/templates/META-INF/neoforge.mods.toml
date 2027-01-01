@@ -1,5 +1,3 @@
-modLoader="javafml"
-loaderVersion="${loader_version_range}"
 license="${mod_license}"
 
 [[mods]]
@@ -12,7 +10,7 @@ description='''${mod_description}'''
 [[dependencies.cheat_npc]]
 modId="neoforge"
 type="required"
-versionRange="${neo_version_range}"
+versionRange="[${neo_version},)"
 ordering="NONE"
 side="BOTH"
 
@@ -45,7 +43,7 @@ config="cheat_npc.mixins.json"
 config="cheat_npc.limb.mixins.json"
 
 [[mixins]]
-config="cheat_npc.ysm.neoforge.mixins.json"
+config="cheat_npc.doomsday.mixins.json"
 
 [[dependencies.cheat_npc]]
 modId="limbbylimb"
@@ -55,8 +53,8 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.cheat_npc]]
-modId="yes_steve_model"
+modId="tenrings"
 type="optional"
-versionRange="[0,)"
+versionRange="[0.18.0,)"
 ordering="AFTER"
-side="CLIENT"
+side="BOTH"

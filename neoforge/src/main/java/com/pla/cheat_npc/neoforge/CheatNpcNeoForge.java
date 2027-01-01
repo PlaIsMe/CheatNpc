@@ -1,7 +1,7 @@
 package com.pla.cheat_npc.neoforge;
 
 import com.pla.cheat_npc.CheatNpc;
-import com.pla.cheat_npc.combat.CombatPower;
+import com.pla.cheat_npc.combat.tenrings.DoomsdayPower;
 import com.pla.cheat_npc.command.CheatCommands;
 import com.pla.cheat_npc.neoforge.client.CheatConfigScreen;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
@@ -15,10 +15,8 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 @Mod(CheatNpc.ID)
 public final class CheatNpcNeoForge {
     public CheatNpcNeoForge(ModContainer container) {
-        // Ten Rings has no NeoForge 1.21.1 release.
-        // CheatNpc.init(DoomsdayPower.load());
-        CheatNpc.init(CombatPower.NONE);
-        if (FMLEnvironment.dist.isClient()) CheatConfigScreen.register(container);
+        CheatNpc.init(DoomsdayPower.load());
+        if (FMLEnvironment.getDist().isClient()) CheatConfigScreen.register(container);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::onLeave);
     }

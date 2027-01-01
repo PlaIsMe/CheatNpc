@@ -1,56 +1,26 @@
 package com.pla.cheat_npc.combat.limb;
 
-import com.mojang.authlib.GameProfile;
+import com.pla.cheat_npc.combat.NpcDisplay;
 import com.pla.cheat_npc.CheatNpc;
-import com.pla.smart_npc.client.renderer.FakePlayerTextureUtils;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.RemotePlayer;
-import net.minecraft.client.resources.PlayerSkin;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.PlayerModelPart;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
-/** Presents the tracked NPC as a player only inside Limb by Limb's grab animation. */
 public final class LimbClientActor {
-    private static final Map<PlayerNpcEntity, Display> ACTORS = new WeakHashMap<>();
-
     private LimbClientActor() {}
 
     public static Entity grabber(Entity entity) {
-        return entity instanceof PlayerNpcEntity npc && ClientBindings.SUPPORTED ? display(npc) : entity;
-    }
-
-    public static AbstractClientPlayer posed(Entity entity) {
-        return entity instanceof PlayerNpcEntity npc && hasScene(npc) ? display(npc) : null;
+        return entity instanceof PlayerNpcEntity npc && ClientBindings.SUPPORTED ? NpcDisplay.of(npc) : entity;
     }
 
     public static boolean hasScene(Entity entity) {
         return ClientBindings.hasScene(entity);
-    }
-
-    public static boolean isGrabbing(Entity entity) {
-        return ClientBindings.isGrabbing(entity);
-    }
-
-    public static boolean isSplitting(Entity entity) {
-        return ClientBindings.SPLITTING != null && ClientBindings.query(ClientBindings.SPLITTING, entity);
-    }
-
-    public static boolean splitRemains(Entity entity) {
-        return ClientBindings.SPLIT_REMAINS != null && ClientBindings.query(ClientBindings.SPLIT_REMAINS, entity);
     }
 
     static Set<?> missingParts(Entity entity) {
@@ -62,32 +32,22 @@ public final class LimbClientActor {
         }
     }
 
-    static boolean hasGrab(Entity entity) {
-        return ClientBindings.hasGrab(entity);
-    }
-
     public static boolean isDisplay(Entity entity) {
-        return entity instanceof Display;
+        return entity instanceof NpcDisplay;
     }
 
     public static LivingEntity original(LivingEntity entity) {
-        if (entity instanceof Display display) {
-            PlayerNpcEntity npc = display.original.get();
+        if (entity instanceof NpcDisplay display) {
+            PlayerNpcEntity npc = display.original();
             if (npc != null) return npc;
         }
         return entity;
     }
 
-    private static Display display(PlayerNpcEntity npc) {
-        Display display = ACTORS.computeIfAbsent(npc, Display::new);
-        display.copyFrom(npc);
-        return display;
-    }
-
     public static Vec3 heldFeet(PlayerNpcEntity npc, Entity passenger) {
         if (ClientBindings.IS_HELD == null || ClientBindings.HELD_FEET == null
                 || !ClientBindings.query(ClientBindings.IS_HELD, passenger)) return null;
-        LimbShortArms.begin();
+        LimbShortArms.begin(passenger);
         try {
             return (Vec3) ClientBindings.HELD_FEET.invoke(null, npc.position(), npc.getYRot(), npc.getScale(), passenger);
         } catch (ReflectiveOperationException error) {
@@ -103,8 +63,6 @@ public final class LimbClientActor {
         private static final Method IS_HELD = bind("client.grab.GrabClient", "isHeld", Entity.class);
         private static final Method MISSING = bind("client.limb.LimbPresence", "missing", Entity.class);
         private static final Method CORPSE = bind("client.corpse.Corpses", "of", Entity.class);
-        private static final Method SPLITTING = bind("client.grab.GrabClient", "isBeingSplit", Entity.class);
-        private static final Method SPLIT_REMAINS = bind("client.gore.SplitRemains", "hides", Entity.class);
         private static final Method HELD_FEET = bind("grab.GrabGeometry", "heldFeet", Vec3.class, float.class, float.class, Entity.class);
 
         static boolean hasScene(Entity entity) {
@@ -159,67 +117,4 @@ public final class LimbClientActor {
         }
     }
 
-    private static final class Display extends RemotePlayer {
-        private final WeakReference<PlayerNpcEntity> original;
-        private int lastTick = -1;
-        private ResourceLocation skin;
-        private String model = "default";
-
-        Display(PlayerNpcEntity npc) {
-            super((ClientLevel) npc.level(), new GameProfile(npc.getUUID(), npc.getName().getString()));
-            original = new WeakReference<>(npc);
-            setId(npc.getId());
-        }
-
-        void copyFrom(PlayerNpcEntity npc) {
-            setPos(npc.position());
-            xo = npc.xo;
-            yo = npc.yo;
-            zo = npc.zo;
-            xOld = npc.xOld;
-            yOld = npc.yOld;
-            zOld = npc.zOld;
-            setYRot(npc.getYRot());
-            yRotO = npc.yRotO;
-            setXRot(npc.getXRot());
-            xRotO = npc.xRotO;
-            setYHeadRot(npc.getYHeadRot());
-            yHeadRotO = npc.yHeadRotO;
-            yBodyRot = npc.yBodyRot;
-            yBodyRotO = npc.yBodyRotO;
-            setPose(npc.getPose());
-            setInvisible(npc.isInvisible());
-            setHealth(npc.getHealth());
-            setDeltaMovement(npc.getDeltaMovement());
-            deathTime = npc.deathTime;
-            if (lastTick == npc.tickCount) return;
-            tickCount = npc.tickCount;
-            lastTick = tickCount;
-            walkAnimation.update(npc.walkAnimation.speed(), 1.0F);
-            skin = FakePlayerTextureUtils.getPlayerSkin(npc);
-            model = FakePlayerTextureUtils.getPlayerSkinType(npc.getProfile()) == FakePlayerTextureUtils.SkinType.SLIM ? "slim" : "default";
-            for (EquipmentSlot slot : EquipmentSlot.values()) {
-                ItemStack item = npc.getItemBySlot(slot);
-                if (!ItemStack.matches(getItemBySlot(slot), item)) setItemSlot(slot, item.copy());
-            }
-        }
-
-        @Override
-        public PlayerSkin getSkin() {
-            if (skin == null) return super.getSkin();
-            PlayerSkin.Model shape = "slim".equals(model) ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE;
-            return new PlayerSkin(skin, null, null, null, shape, false);
-        }
-
-        @Override
-        public boolean isSpectator() {
-            return false;
-        }
-
-        @Override
-        public boolean isModelPartShown(PlayerModelPart part) {
-            return true;
-        }
-    }
 }
-

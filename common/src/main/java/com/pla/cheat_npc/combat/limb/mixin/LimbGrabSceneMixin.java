@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class LimbGrabSceneMixin {
     @Inject(method = "compute", at = @At("HEAD"), require = 0)
     private static void cheatNpc$beginShortArms(@Coerce Object hold, Player grabber, LivingEntity held, float partialTick, CallbackInfoReturnable<Object> cir) {
-        if (LimbClientActor.isDisplay(grabber)) LimbShortArms.begin();
+        if (LimbClientActor.isDisplay(grabber)) LimbShortArms.begin(held == null ? null : LimbClientActor.original(held));
     }
 
     @Inject(method = "compute", at = @At("RETURN"), require = 0)

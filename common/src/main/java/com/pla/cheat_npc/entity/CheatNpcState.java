@@ -1,8 +1,10 @@
 package com.pla.cheat_npc.entity;
 
+import com.mojang.serialization.Codec;
 import com.pla.cheat_npc.config.CheatConfig;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 public final class CheatNpcState {
     private static final String KEY = "CheatNpc";
@@ -84,25 +86,24 @@ public final class CheatNpcState {
         nextLimbAttemptTime = endTime;
     }
 
-    public void save(CompoundTag root) {
-        CompoundTag tag = new CompoundTag();
+    public void save(ValueOutput root) {
+        ValueOutput tag = root.child(KEY);
         if (creativeAssigned) tag.putBoolean("Creative", creative);
         if (ringsAssigned) tag.putBoolean("RingGrantPending", ringGrantPending);
         if (nextRingCastTime > 0) tag.putLong("NextRingCastTime", nextRingCastTime);
         if (nextLimbAttemptTime > 0) tag.putLong("NextLimbAttemptTime", nextLimbAttemptTime);
         if (landing) tag.putBoolean("Landing", true);
-        root.put(KEY, tag);
     }
 
-    public void load(CompoundTag root) {
-        CompoundTag tag = root.getCompound(KEY);
-        creativeAssigned = tag.contains("Creative");
-        creative = tag.getBoolean("Creative");
-        ringsAssigned = tag.contains("RingGrantPending") || tag.contains("TenRings");
-        ringGrantPending = tag.getBoolean("RingGrantPending");
-        nextRingCastTime = tag.getLong("NextRingCastTime");
-        nextLimbAttemptTime = tag.getLong("NextLimbAttemptTime");
-        landing = tag.getBoolean("Landing");
+    public void load(ValueInput root) {
+        ValueInput tag = root.childOrEmpty(KEY);
+        creativeAssigned = tag.read("Creative", Codec.BOOL).isPresent();
+        creative = tag.getBooleanOr("Creative", false);
+        ringsAssigned = tag.read("RingGrantPending", Codec.BOOL).isPresent() || tag.read("TenRings", Codec.BOOL).isPresent();
+        ringGrantPending = tag.getBooleanOr("RingGrantPending", false);
+        nextRingCastTime = tag.getLongOr("NextRingCastTime", 0L);
+        nextLimbAttemptTime = tag.getLongOr("NextLimbAttemptTime", 0L);
+        landing = tag.getBooleanOr("Landing", false);
     }
 }
 

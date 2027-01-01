@@ -1,40 +1,56 @@
-plugins { id 'com.github.johnrengelman.shadow' }
+plugins { id 'com.gradleup.shadow' }
 architectury { platformSetupLoomIde(); neoForge() }
 configurations {
-    common
-    shadowCommon
+    common { canBeResolved = true; canBeConsumed = false }
+    shadowBundle { canBeResolved = true; canBeConsumed = false }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
     developmentNeoForge.extendsFrom common
 }
 dependencies {
-    modImplementation "curse.maven:smart-npc-1709932:10731148"
     neoForge "net.neoforged:neoforge:${rootProject.neo_version}"
-    modImplementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
-    include 'io.github.llamalad7:mixinextras-neoforge:0.5.0'
-    implementation 'io.github.llamalad7:mixinextras-common:0.5.0'
-    implementation 'io.github.llamalad7:mixinextras-neoforge:0.5.0'
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-    shadowCommon(project(path: ':common', configuration: 'transformProductionNeoForge')) { transitive = false }
+    implementation "dev.architectury:architectury-neoforge:${rootProject.architectury_version}"
+    implementation(include('io.github.llamalad7:mixinextras-neoforge:0.5.0'))
+    implementation "curse.maven:smart-npc-1709932:${rootProject.smart_npc_neoforge_file}"
+    common(project(path: ':common')) { transitive = false }
+    shadowBundle(project(path: ':common', configuration: 'transformProductionNeoForge')) { transitive = false }
 }
-shadowJar { configurations = [project.configurations.shadowCommon]; archiveClassifier = 'dev-shadow' }
-remapJar {
-    dependsOn shadowJar
-    inputFile = shadowJar.archiveFile
+jar { archiveClassifier = 'raw' }
+// No-remap Loom applies nested libraries to jar, so shadow its processed output.
+shadowJar {
+    dependsOn jar
+    mainSpec.sourcePaths.clear()
+    from(zipTree(jar.archiveFile))
+    configurations = [project.configurations.shadowBundle]
     archiveClassifier = ''
     destinationDirectory = rootProject.file(rootProject.delivery_directory)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
-processResources { from('src/main/templates') }
-jar { archiveClassifier = 'dev' }
+assemble.dependsOn shadowJar
 sourcesJar {
     dependsOn ':common:sourcesJar'
     from project(':common').sourceSets.main.allSource
 }
+loom.runs.server.programArgs '--nogui'
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = "CheatNPC-${project.name}-${rootProject.minecraft_version}"
+            artifact tasks.named('shadowJar')
+            artifact tasks.named('sourcesJar')
+        }
+    }
+    repositories { maven { url = rootProject.layout.buildDirectory.dir('repo') } }
+}
+
+processResources { from 'src/main/templates' }
+
+sourceSets.main.java.exclude '**/*Ysm*.java'
+sourceSets.main.resources.exclude 'cheat_npc.ysm.*.mixins.json'
 
 if (providers.gradleProperty('compatRuntime').map { it.toBoolean() }.getOrElse(false)) {
     dependencies {
-        modLocalRuntime "curse.maven:limb-by-limb-1876766:${rootProject.limb_file}"
-        modLocalRuntime "maven.modrinth:yes-steve-model:${rootProject.ysm_version}"
-        modLocalRuntime 'maven.modrinth:tiny-config:3.1.0-neoforge'
+        runtimeOnly 'curse.maven:limb-by-limb-1876766:10573793'
+        runtimeOnly 'curse.maven:ten-rings-1901051:10627961'
     }
 }

@@ -1,39 +1,58 @@
-plugins { id 'com.github.johnrengelman.shadow' }
+plugins { id 'com.gradleup.shadow' }
 architectury { platformSetupLoomIde(); fabric() }
 configurations {
-    common
-    shadowCommon
+    common { canBeResolved = true; canBeConsumed = false }
+    shadowBundle { canBeResolved = true; canBeConsumed = false }
     compileClasspath.extendsFrom common
     runtimeClasspath.extendsFrom common
     developmentFabric.extendsFrom common
 }
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
-    modImplementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
-    modLocalRuntime 'maven.modrinth:forge-config-api-port:N5qzq0XV'
-    include 'io.github.llamalad7:mixinextras-fabric:0.5.0'
-    modImplementation 'io.github.llamalad7:mixinextras-fabric:0.5.0'
-    modImplementation "curse.maven:smart-npc-1709932:10731142"
-    common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
-    shadowCommon(project(path: ':common', configuration: 'transformProductionFabric')) { transitive = false }
+    implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    implementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
+    runtimeOnly 'maven.modrinth:forge-config-api-port:JpKvrr9J'
+    implementation 'com.electronwill.night-config:core:3.8.4'
+    implementation 'com.electronwill.night-config:toml:3.8.4'
+    implementation(include('io.github.llamalad7:mixinextras-fabric:0.5.0'))
+    implementation "curse.maven:smart-npc-1709932:${rootProject.smart_npc_fabric_file}"
+    common(project(path: ':common')) { transitive = false }
+    shadowBundle(project(path: ':common', configuration: 'transformProductionFabric')) { transitive = false }
 }
-shadowJar { configurations = [project.configurations.shadowCommon]; archiveClassifier = 'dev-shadow'; duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-remapJar {
-    dependsOn shadowJar
-    inputFile = shadowJar.archiveFile
+jar { archiveClassifier = 'raw' }
+// No-remap Loom applies nested libraries to jar, so shadow its processed output.
+shadowJar {
+    dependsOn jar
+    mainSpec.sourcePaths.clear()
+    from(zipTree(jar.archiveFile))
+    configurations = [project.configurations.shadowBundle]
     archiveClassifier = ''
     destinationDirectory = rootProject.file(rootProject.delivery_directory)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
-jar { archiveClassifier = 'dev' }
+assemble.dependsOn shadowJar
 sourcesJar {
     dependsOn ':common:sourcesJar'
     from project(':common').sourceSets.main.allSource
 }
+loom.runs.server.programArgs '--nogui'
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = "CheatNPC-${project.name}-${rootProject.minecraft_version}"
+            artifact tasks.named('shadowJar')
+            artifact tasks.named('sourcesJar')
+        }
+    }
+    repositories { maven { url = rootProject.layout.buildDirectory.dir('repo') } }
+}
+
+sourceSets.main.java.exclude '**/*Ysm*.java'
+sourceSets.main.resources.exclude 'cheat_npc.ysm.*.mixins.json'
+
 if (providers.gradleProperty('compatRuntime').map { it.toBoolean() }.getOrElse(false)) {
     dependencies {
-        modLocalRuntime 'curse.maven:limb-by-limb-1876766:10573799'
-        modLocalRuntime 'maven.modrinth:yes-steve-model:eGOUtHWJ'
-        modLocalRuntime 'maven.modrinth:tiny-config:3.1.0-fabric'
+        runtimeOnly 'curse.maven:limb-by-limb-1876766:10573792'
+        runtimeOnly 'curse.maven:ten-rings-1901051:10627964'
     }
 }
