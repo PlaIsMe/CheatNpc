@@ -1,26 +1,31 @@
 package com.pla.cheat_npc.combat.limb.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.pla.cheat_npc.combat.limb.LimbClientActor;
 import com.pla.cheat_npc.combat.limb.LimbShortArms;
+import com.pla.cheat_npc.config.PatchConfig;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "fr.limbbylimb.client.grab.GrabScene", remap = false)
 abstract class LimbGrabSceneMixin {
-    @Inject(method = "compute", at = @At("HEAD"), require = 0)
-    private static void cheatNpc$beginShortArms(@Coerce Object hold, Player grabber, LivingEntity held, float partialTick, CallbackInfoReturnable<Object> cir) {
-        if (LimbClientActor.isDisplay(grabber)) LimbShortArms.begin();
-    }
-
-    @Inject(method = "compute", at = @At("RETURN"), require = 0)
-    private static void cheatNpc$endShortArms(@Coerce Object hold, Player grabber, LivingEntity held, float partialTick, CallbackInfoReturnable<Object> cir) {
-        if (LimbClientActor.isDisplay(grabber)) LimbShortArms.end();
+    @Coerce
+    @WrapMethod(method = "compute")
+    private static Object cheatNpc$poseForView(@Coerce Object hold, Player grabber, LivingEntity held, float partialTick, Operation<Object> original) {
+        Boolean longArms = PatchConfig.limbByLimb() ? LimbClientActor.firstPersonGrab(grabber) : null;
+        boolean npcFallback = longArms == null && LimbClientActor.isDisplay(grabber);
+        Boolean previous = LimbShortArms.setView(longArms);
+        if (npcFallback) LimbShortArms.begin();
+        try {
+            return original.call(hold, grabber, held, partialTick);
+        } finally {
+            if (npcFallback) LimbShortArms.end();
+            LimbShortArms.setView(previous);
+        }
     }
 }

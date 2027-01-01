@@ -12,5 +12,15 @@ Use Java 21 and run `gradlew.bat assemble` to build the Fabric and NeoForge jars
 
 Ten Rings is disabled on this branch. Its source is retained for later Minecraft versions.
 
+## Limb by Limb visual patch
+
+Cheat NPC creates `config/smart_npc/patch.json` on the client. The `limb_by_limb_patch` setting defaults to `true`.
+
+- Your own first-person grabs use long arms and hold the target farther away.
+- Your third-person view and all grabs you watch, including Smart NPC grabs, use short arms.
+- Set the patch to `false` to restore the previous behavior and use Limb by Limb's server setting for player grabs.
+
+Open **Visual Patches** from Cheat NPC's config screen on NeoForge. On Fabric, open Cheat NPC's configuration from Mod Menu. Every client chooses its own view.
+
 ## License & Use
 GNU GENERAL PUBLIC LICENSE

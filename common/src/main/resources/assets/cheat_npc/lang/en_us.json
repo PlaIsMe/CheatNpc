@@ -8,5 +8,11 @@
   "screen.cheat_npc.config.limb": "Limb by Limb chance",
   "screen.cheat_npc.config.hint": "Enter a chance from 0 to 1.",
   "screen.cheat_npc.config.remote": "These settings apply to your local worlds.",
-  "screen.cheat_npc.config.save_failed": "Could not save cheat.json. See the game log."
+  "screen.cheat_npc.config.save_failed": "Could not save cheat.json. See the game log.",
+  "screen.cheat_npc.patch.title": "Visual Patches",
+  "screen.cheat_npc.patch.toggle": "Limb by Limb patch: %s",
+  "screen.cheat_npc.patch.first_person": "Your first-person grabs use long arms.",
+  "screen.cheat_npc.patch.third_person": "Third-person and other characters use short arms.",
+  "screen.cheat_npc.patch.local": "Applies only to your view.",
+  "screen.cheat_npc.patch.save_failed": "Could not save patch.json. See the game log."
 }
