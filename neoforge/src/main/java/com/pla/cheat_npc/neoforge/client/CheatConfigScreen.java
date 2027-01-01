@@ -1,6 +1,7 @@
 package com.pla.cheat_npc.neoforge.client;
 
 import com.pla.cheat_npc.CheatNpc;
+import com.pla.cheat_npc.client.PatchConfigScreen;
 import com.pla.cheat_npc.config.CheatConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -36,11 +37,14 @@ public final class CheatConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int top = height / 2 - 65;
+        int top = height / 2 - 69;
         save = addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> saveChanges())
                 .bounds(width / 2 - 104, top + 91, 100, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), button -> onClose())
                 .bounds(width / 2 + 4, top + 91, 100, 20).build());
+
+        addRenderableWidget(Button.builder(Component.translatable("screen.cheat_npc.patch.title"), button -> minecraft.gui.setScreen(new PatchConfigScreen(this)))
+                .bounds(width / 2 - 104, top + 115, 208, 20).build());
 
         addChanceField("creative", top, creative, value -> creative = value);
         addChanceField("limb", top + 23, limb, value -> limb = value);
@@ -96,7 +100,7 @@ public final class CheatConfigScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        int top = height / 2 - 65;
+        int top = height / 2 - 69;
         graphics.centeredText(font, title, width / 2, top - 26, 0xffffffff);
         graphics.text(font, label("creative"), width / 2 - 104, top + 5, 0xffffffff);
         graphics.text(font, label("limb"), width / 2 - 104, top + 28, 0xffffffff);

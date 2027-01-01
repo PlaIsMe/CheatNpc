@@ -3,8 +3,10 @@ package com.pla.cheat_npc.combat.limb;
 import com.pla.cheat_npc.combat.NpcDisplay;
 import com.pla.cheat_npc.CheatNpc;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.lang.reflect.Field;
@@ -30,6 +32,11 @@ public final class LimbClientActor {
         } catch (ReflectiveOperationException error) {
             return Set.of();
         }
+    }
+
+    public static boolean firstPersonGrab(Player grabber) {
+        Minecraft mc = Minecraft.getInstance();
+        return grabber == mc.player && mc.getCameraEntity() == grabber && mc.options.getCameraType().isFirstPerson();
     }
 
     public static boolean isDisplay(Entity entity) {

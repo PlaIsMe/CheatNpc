@@ -8,6 +8,7 @@ configurations {
     developmentFabric.extendsFrom common
 }
 dependencies {
+    compileOnly('maven.modrinth:modmenu:Gu63yAGP') { transitive = false }
     implementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
     implementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"

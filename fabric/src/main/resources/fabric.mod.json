@@ -8,7 +8,8 @@
   "license": "${mod_license}",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.pla.cheat_npc.fabric.CheatNpcFabric"]
+    "main": ["com.pla.cheat_npc.fabric.CheatNpcFabric"],
+    "modmenu": ["com.pla.cheat_npc.fabric.client.CheatNpcModMenu"]
   },
   "mixins": ["cheat_npc.mixins.json", "cheat_npc.limb.mixins.json", "cheat_npc.doomsday.mixins.json"],
   "depends": {
