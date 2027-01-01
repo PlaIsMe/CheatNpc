@@ -68,7 +68,8 @@ abstract class PlayerNpcMixin extends FakePlayer implements CheatNpcState.Holder
     private void cheatNpc$fly(Vec3 input, CallbackInfo ci) {
         PlayerNpcEntity npc = cheatNpc$self();
         if (level() instanceof ServerLevel level && isAlive() && !isPassenger()
-                && (CheatNpc.combat().controlsMovement(npc) || !isNoAi() && cheatNpc$state.creative())) {
+                && (CheatNpc.combat().locksTravel(npc)
+                || !CheatNpc.combat().controlsMovement(npc) && !isNoAi() && cheatNpc$state.creative())) {
             CreativeFlightAi.move(npc, level);
             ci.cancel();
         }
@@ -94,6 +95,7 @@ abstract class PlayerNpcMixin extends FakePlayer implements CheatNpcState.Holder
     private void cheatNpc$save(CompoundTag tag, CallbackInfo ci) {
         cheatNpc$state.save(tag);
         if (cheatNpc$creativeGoal != null) cheatNpc$creativeGoal.saveHand(tag);
+        CheatNpc.combat().saveHand(cheatNpc$self(), tag);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))

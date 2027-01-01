@@ -1,6 +1,7 @@
 package com.pla.cheat_npc.combat.tenrings;
 
 import com.pla.cheat_npc.CheatNpc;
+import com.pla.cheat_npc.client.compat.YsmBoneLayout;
 import com.pla.cheat_npc.combat.tenrings.DoomsdayClientCast.Joint;
 import dev.architectury.platform.Platform;
 import org.joml.Matrix4f;
@@ -11,13 +12,12 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /** Applies Doomsday's joint rotations only while Smart NPC draws a casting YSM model. */
 public final class DoomsdayYsmPose implements AutoCloseable {
-    private static final int BONE_STRIDE = 12;
+    private static final int BONE_STRIDE = YsmBoneLayout.STRIDE;
     private static final Vector3f NEUTRAL_ROTATION = new Vector3f();
     private static final Map<Object, List<Bone>> RIGS = new WeakHashMap<>();
     private static DoomsdayYsmPose current;
@@ -85,14 +85,9 @@ public final class DoomsdayYsmPose implements AutoCloseable {
     }
 
     private static List<Bone> rig(Object definition) throws ReflectiveOperationException {
-        String methodName = Platform.isFabric() ? "OoOo0OooO0OOO0Oo00000o00" : "Oo0Oo0o00O00Oo0OOoOOoooo";
-        List<?> bones = (List<?>) definition.getClass().getMethod(methodName).invoke(definition);
-        List<String> names = new ArrayList<>(bones.size());
+        List<?> bones = YsmBoneLayout.bones(definition);
         if (bones.isEmpty()) return List.of();
-        Method name = bones.get(0).getClass().getMethod(methodName);
-        for (Object bone : bones) {
-            names.add(((String) name.invoke(bone)).toLowerCase(Locale.ROOT).replace("_", ""));
-        }
+        List<String> names = YsmBoneLayout.names(bones);
         List<Bone> joints = new ArrayList<>();
         add(joints, names, Joint.TORSO, "allbody", "body", "root", "upbody");
         add(joints, names, Joint.HEAD, "allhead", "head");

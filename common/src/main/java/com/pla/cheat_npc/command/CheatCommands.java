@@ -47,6 +47,12 @@ public final class CheatCommands {
     public static PlayerNpcEntity findNpc(CommandContext<CommandSourceStack> context) {
         String name = StringArgumentType.getString(context, "name");
         CommandSourceStack source = context.getSource();
+        PlayerNpcEntity npc = findNpc(source, name);
+        if (npc == null) source.sendFailure(Component.literal("No loaded Smart NPC named " + name));
+        return npc;
+    }
+
+    public static PlayerNpcEntity findNpc(CommandSourceStack source, String name) {
         PlayerNpcEntity nearest = null;
         double distance = Double.MAX_VALUE;
         for (Entity entity : source.getLevel().getAllEntities()) {
@@ -67,7 +73,6 @@ public final class CheatCommands {
                 if (entity instanceof PlayerNpcEntity npc && matches(npc, name)) return npc;
             }
         }
-        source.sendFailure(Component.literal("No loaded Smart NPC named " + name));
         return null;
     }
 

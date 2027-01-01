@@ -1,4 +1,12 @@
 {
   "ai.cheat_npc.creative": "Flying in creative mode",
-  "ai.cheat_npc.ten_rings": "Casting Ten Rings - Doomsday"
+  "ai.cheat_npc.ten_rings": "Casting Ten Rings - Doomsday",
+  "ai.cheat_npc.limb": "Using Limb by Limb",
+  "screen.cheat_npc.config.title": "Cheat NPC Settings",
+  "screen.cheat_npc.config.creative": "Creative spawn chance",
+  "screen.cheat_npc.config.ten_rings": "Ten Rings spawn chance",
+  "screen.cheat_npc.config.limb": "Limb by Limb chance",
+  "screen.cheat_npc.config.hint": "Enter a chance from 0 to 1.",
+  "screen.cheat_npc.config.remote": "These settings apply to your local worlds.",
+  "screen.cheat_npc.config.save_failed": "Could not save cheat.json. See the game log."
 }

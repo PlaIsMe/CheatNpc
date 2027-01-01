@@ -1,6 +1,6 @@
 plugins { id 'com.github.johnrengelman.shadow' }
 architectury { platformSetupLoomIde(); forge() }
-loom { forge { mixinConfig 'cheat_npc.mixins.json'; mixinConfig 'cheat_npc.doomsday.mixins.json' } }
+loom { forge { mixinConfig 'cheat_npc.mixins.json'; mixinConfig 'cheat_npc.doomsday.mixins.json'; mixinConfig 'cheat_npc.limb.mixins.json' } }
 configurations {
     common
     shadowCommon
@@ -11,8 +11,7 @@ configurations {
 dependencies {
     forge "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
     modImplementation "dev.architectury:architectury-forge:${rootProject.architectury_version}"
-    modLocalRuntime files(rootProject.smartNpcRuntime("forge"))
-    compileOnly files(rootProject.smartNpcNamedJar)
+    modImplementation "curse.maven:smart-npc-1709932:${rootProject.smart_npc_forge_file}"
     implementation 'io.github.llamalad7:mixinextras-common:0.5.0'
     implementation 'io.github.llamalad7:mixinextras-forge:0.5.0'
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
@@ -27,12 +26,10 @@ remapJar {
 }
 jar { archiveClassifier = 'dev' }
 sourcesJar { from project(':common').sourceSets.main.allSource }
-
-
-
 if (providers.gradleProperty('compatRuntime').map { it.toBoolean() }.getOrElse(false)) {
     dependencies {
         modLocalRuntime 'curse.maven:ten-rings-1901051:10627954'
+        modLocalRuntime 'curse.maven:limb-by-limb-1876766:10573800'
         modLocalRuntime 'maven.modrinth:yes-steve-model:Zqooxsd2'
     }
 }

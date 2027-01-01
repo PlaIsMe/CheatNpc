@@ -11,6 +11,7 @@ public final class CheatNpcState {
     private boolean ringsAssigned;
     private boolean ringGrantPending;
     private long nextRingCastTime;
+    private long nextLimbAttemptTime;
     private boolean landing;
 
     public interface Holder {
@@ -75,11 +76,20 @@ public final class CheatNpcState {
         nextRingCastTime = endTime;
     }
 
+    public long nextLimbAttemptTime() {
+        return nextLimbAttemptTime;
+    }
+
+    public void deferLimbAttempt(long endTime) {
+        nextLimbAttemptTime = endTime;
+    }
+
     public void save(CompoundTag root) {
         CompoundTag tag = new CompoundTag();
         if (creativeAssigned) tag.putBoolean("Creative", creative);
         if (ringsAssigned) tag.putBoolean("RingGrantPending", ringGrantPending);
         if (nextRingCastTime > 0) tag.putLong("NextRingCastTime", nextRingCastTime);
+        if (nextLimbAttemptTime > 0) tag.putLong("NextLimbAttemptTime", nextLimbAttemptTime);
         if (landing) tag.putBoolean("Landing", true);
         root.put(KEY, tag);
     }
@@ -91,6 +101,7 @@ public final class CheatNpcState {
         ringsAssigned = tag.contains("RingGrantPending") || tag.contains("TenRings");
         ringGrantPending = tag.getBoolean("RingGrantPending");
         nextRingCastTime = tag.getLong("NextRingCastTime");
+        nextLimbAttemptTime = tag.getLong("NextLimbAttemptTime");
         landing = tag.getBoolean("Landing");
     }
 }

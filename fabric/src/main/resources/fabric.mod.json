@@ -10,7 +10,7 @@
   "entrypoints": {
     "main": ["com.pla.cheat_npc.fabric.CheatNpcFabric"]
   },
-  "mixins": ["cheat_npc.mixins.json", "cheat_npc.doomsday.mixins.json"],
+  "mixins": ["cheat_npc.mixins.json", "cheat_npc.doomsday.mixins.json", "cheat_npc.limb.mixins.json"],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": "*",

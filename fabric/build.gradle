@@ -11,10 +11,9 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
     modImplementation "dev.architectury:architectury-fabric:${rootProject.architectury_version}"
-    modLocalRuntime 'maven.modrinth:forge-config-api-port:HvR3IdRE'
+    modLocalRuntime 'curse.maven:forge-config-api-port-547434:7260491'
     modLocalRuntime 'io.github.llamalad7:mixinextras-fabric:0.5.0'
-    modLocalRuntime files(rootProject.smartNpcRuntime("fabric"))
-    compileOnly files(rootProject.smartNpcNamedJar)
+    modImplementation "curse.maven:smart-npc-1709932:${rootProject.smart_npc_fabric_file}"
     common(project(path: ':common', configuration: 'namedElements')) { transitive = false }
     shadowCommon(project(path: ':common', configuration: 'transformProductionFabric')) { transitive = false }
 }
@@ -27,12 +26,12 @@ remapJar {
 }
 jar { archiveClassifier = 'dev' }
 sourcesJar { from project(':common').sourceSets.main.allSource }
-
-
-
 if (providers.gradleProperty('compatRuntime').map { it.toBoolean() }.getOrElse(false)) {
+    // The optional 1.20.1 releases were published with newer Fabric Loom versions.
+    ext.set('loom.ignoreDependencyLoomVersionValidation', 'true')
     dependencies {
         modLocalRuntime 'curse.maven:ten-rings-1901051:10627957'
+        modLocalRuntime 'curse.maven:limb-by-limb-1876766:10573801'
         modLocalRuntime 'maven.modrinth:yes-steve-model:LF0NYrRj'
     }
 }

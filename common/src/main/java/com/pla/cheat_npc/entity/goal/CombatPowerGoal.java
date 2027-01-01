@@ -22,6 +22,6 @@ public final class CombatPowerGoal extends Goal {
     @Override
     public void start() {
         npc.getNavigation().stop();
-        npc.setTarget(null);
+        if (CheatNpc.doomsday().controlsMovement(npc)) npc.setTarget(null);
     }
 }
