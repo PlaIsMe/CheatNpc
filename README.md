@@ -12,5 +12,9 @@ Cheat NPC creates `config/smart_npc/patch.json` on the client. The `limb_by_limb
 
 Open **Visual Patches** from Cheat NPC's config screen on Forge. On Fabric, open Cheat NPC's configuration from Mod Menu. Every client chooses its own view.
 
+### Animation compatibility
+
+With Entity Model Features installed, Cheat NPC asks it to use the mob's vanilla model during grabs, while parts are missing and while rendering a corpse. This lets Limb by Limb use the mob's own shape and texture for detached pieces. Punchy Moves yields control of the NPC's pose and facing during the animation. These fixes work independently of the arm-length setting.
+
 ## License & Use
 GNU GENERAL PUBLIC LICENSE
