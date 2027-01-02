@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class LimbPunchyRotationMixin {
     // Punchy's renderer otherwise substitutes its locomotion yaw after the grab turn.
     @ModifyReturnValue(method = "get", at = @At("RETURN"), require = 0)
-    private static AbstractClientPlayer cheatNpc$nativeGrabTurn(AbstractClientPlayer player) {
-        return LimbClientActor.isDisplay(player) ? null : player;
+    private static AbstractClientPlayer cheatNpc$nativeLimbTurn(AbstractClientPlayer player) {
+        return LimbClientActor.usesLimbPose(player) ? null : player;
     }
 }

@@ -44,19 +44,21 @@ public final class LimbYsmPose implements AutoCloseable {
     private final boolean firstPerson;
     private final Arm rightArm, leftArm;
     private final float yawCorrection;
+    private final boolean playerCrawl;
     final Vec3 offset;
     final float yaw;
     final Matrix4f tilt;
     final float heldWeight;
 
     private LimbYsmPose(Map<Joint, Rotation> rotations, boolean posed, boolean firstPerson, Arm rightArm, Arm leftArm,
-                        float yawCorrection, Vec3 offset, float yaw, Matrix4f tilt, float heldWeight) {
+                        float yawCorrection, boolean playerCrawl, Vec3 offset, float yaw, Matrix4f tilt, float heldWeight) {
         this.rotations = rotations;
         this.posed = posed;
         this.firstPerson = firstPerson;
         this.rightArm = rightArm;
         this.leftArm = leftArm;
         this.yawCorrection = yawCorrection;
+        this.playerCrawl = playerCrawl;
         this.offset = offset;
         this.yaw = yaw;
         this.tilt = tilt;
@@ -77,10 +79,14 @@ public final class LimbYsmPose implements AutoCloseable {
     }
 
     public static PoseStack.Pose alignPlayer(PoseStack.Pose source) {
-        if (current == null || Math.abs(current.yawCorrection) < 0.001F || LimbYsmPieces.building()) return source;
+        if (current == null || LimbYsmPieces.building() || !current.playerCrawl && Math.abs(current.yawCorrection) < 0.001F) return source;
         PoseStack.Pose adjusted = new PoseStack().last();
         adjusted.pose().set(source.pose()).rotateY(current.yawCorrection);
         adjusted.normal().set(source.normal()).rotateY(current.yawCorrection);
+        if (current.playerCrawl) {
+            adjusted.pose().mul(current.tilt);
+            adjusted.normal().rotateX(-Mth.HALF_PI);
+        }
         return adjusted;
     }
 
@@ -303,8 +309,12 @@ public final class LimbYsmPose implements AutoCloseable {
                 extractLimbs.invoke(null, actor, frame, firstPerson);
                 if (firstPerson) prepareFirstPerson.invoke(null, actor, frame, camera);
                 placeBody.invoke(frame);
+                boolean crawling = levelPass && !corpse && LimbClientActor.isCrawling(actor);
+                sampler.swimAmount = crawling ? actor.getSwimAmount(partial) : 0.0F;
                 sampler.setupAnim(actor, actor.walkAnimation.position(partial), actor.walkAnimation.speed(partial),
                         actor.tickCount + partial, netHeadYaw.getFloat(frame), actor.getViewXRot(partial));
+                // Keep the face clear of the floor on rigs with a low neck pivot.
+                if (crawling) sampler.head.xRot = Mth.lerp(sampler.swimAmount, sampler.head.xRot, -75.0F * Mth.DEG_TO_RAD);
                 Object limbPose = limbs.invoke(frame);
                 var parts = new EnumMap<Joint, Rotation>(Joint.class);
                 parts.put(Joint.HEAD, part(source, head, sampler.head));
@@ -317,21 +327,26 @@ public final class LimbYsmPose implements AutoCloseable {
                 parts.put(Joint.LEFT_FOREARM, Rotation.bend((float) bend.invoke(limbPose, leftArm)));
                 parts.put(Joint.RIGHT_SHIN, Rotation.bend((float) bend.invoke(limbPose, rightLeg)));
                 parts.put(Joint.LEFT_SHIN, Rotation.bend((float) bend.invoke(limbPose, leftLeg)));
+                var offset = new Vec3(x.getDouble(frame), y.getDouble(frame), z.getDouble(frame)).subtract(actor.getPosition(partial));
                 PoseStack tilt = new PoseStack();
                 float yaw = bodyRot.getFloat(frame);
-                if (corpse) {
+                if (crawling) {
+                    // YSM bypasses PlayerRenderer.setupRotations. Compensate for
+                    // Limb by Limb's vanilla body drop to keep YSM shoulders above ground.
+                    tilt.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                    tilt.translate(0.0F, -1.0F, 0.3F - (float) offset.y);
+                } else if (corpse) {
                     tilt.mulPose(Axis.YP.rotationDegrees(yaw - 180));
                     turnBody.invoke(drawn, tilt, (Runnable) () -> {});
                 } else {
                     yawTilt.invoke(null, frame, tilt);
                 }
-                var offset = new Vec3(x.getDouble(frame), y.getDouble(frame), z.getDouble(frame)).subtract(actor.getPosition(partial));
                 boolean grabbed = LimbClientActor.hasGrab(actor);
                 float correction = grabbed && !LimbClientActor.isDisplay(actor) ? Mth.wrapDegrees(originalYaw - yaw) * Mth.DEG_TO_RAD : 0;
                 Arm right = arm(source, rightArm, limbPose, sampler.rightArm);
                 Arm left = arm(source, leftArm, limbPose, sampler.leftArm);
                 float liftBlend = corpse ? 0 : (float) heldWeight.invoke(null, frame);
-                return new LimbYsmPose(parts, grabbed || corpse, firstPerson, right, left, correction, offset, yaw, new Matrix4f(tilt.last().pose()), liftBlend);
+                return new LimbYsmPose(parts, grabbed || corpse || crawling, firstPerson, right, left, correction, crawling && !LimbClientActor.isDisplay(actor), offset, yaw, new Matrix4f(tilt.last().pose()), liftBlend);
             } finally {
                 try {
                     restore.invoke(null, frame);

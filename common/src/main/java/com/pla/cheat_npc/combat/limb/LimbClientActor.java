@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
@@ -81,6 +82,31 @@ public final class LimbClientActor {
         return ClientBindings.hasGrab(entity);
     }
 
+    public static boolean usesLimbPose(AbstractClientPlayer player) {
+        return player != null && (isDisplay(player) || isCrawling(player));
+    }
+
+    static boolean isCrawling(AbstractClientPlayer player) {
+        if (player instanceof Display display) return display.crawling;
+        return player.isVisuallySwimming() && !player.isInWater() && missingBothLegs(player);
+    }
+
+    private static boolean missingBothLegs(Entity entity) {
+        if (ClientBindings.LEFT_LEG == null || ClientBindings.RIGHT_LEG == null) return false;
+        Set<?> missing = missingParts(entity);
+        return missing.contains(ClientBindings.LEFT_LEG) && missing.contains(ClientBindings.RIGHT_LEG);
+    }
+
+    public static boolean isFirstPersonBody() {
+        if (ClientBindings.CURRENT_FRAME == null || ClientBindings.FIRST_PERSON == null) return false;
+        try {
+            Object frame = ClientBindings.CURRENT_FRAME.invoke(null);
+            return frame != null && ClientBindings.FIRST_PERSON.getBoolean(frame);
+        } catch (ReflectiveOperationException error) {
+            return false;
+        }
+    }
+
     public static boolean firstPersonGrab(Player grabber) {
         Minecraft mc = Minecraft.getInstance();
         return grabber == mc.player && mc.getCameraEntity() == grabber && mc.options.getCameraType().isFirstPerson();
@@ -120,6 +146,10 @@ public final class LimbClientActor {
     private static final class ClientBindings {
         private static final boolean SUPPORTED = LimbByLimbPower.isSupported();
         private static final Field HOLDS = holds();
+        private static final Method CURRENT_FRAME = bind("client.render.mc1.EntityFrame", "current");
+        private static final Field FIRST_PERSON = field("client.render.mc1.EntityFrame", "firstPersonBody");
+        private static final Object LEFT_LEG = limb("LEFT_LEG");
+        private static final Object RIGHT_LEG = limb("RIGHT_LEG");
         private static final Method IS_HELD = bind("client.grab.GrabClient", "isHeld", Entity.class);
         private static final Method MISSING = bind("client.limb.LimbPresence", "missing", Entity.class);
         private static final Method CORPSE = bind("client.corpse.Corpses", "of", Entity.class);
@@ -145,6 +175,26 @@ public final class LimbClientActor {
                 return HOLDS != null && ((Map<?, ?>) HOLDS.get(null)).containsKey(entity.getId());
             } catch (IllegalAccessException error) {
                 return false;
+            }
+        }
+
+        private static Object limb(String name) {
+            Field part = field("limb.Limb", name);
+            try {
+                return part == null ? null : part.get(null);
+            } catch (IllegalAccessException error) {
+                CheatNpc.LOGGER.warn("Could not read Limb by Limb part {}", name, error);
+                return null;
+            }
+        }
+
+        private static Field field(String owner, String name) {
+            if (!SUPPORTED) return null;
+            try {
+                return Class.forName("fr.limbbylimb." + owner).getField(name);
+            } catch (ReflectiveOperationException | LinkageError error) {
+                CheatNpc.LOGGER.warn("Could not bind Limb by Limb field {}.{}", owner, name, error);
+                return null;
             }
         }
 
@@ -181,6 +231,7 @@ public final class LimbClientActor {
 
     private static final class Display extends RemotePlayer {
         private final WeakReference<PlayerNpcEntity> original;
+        private boolean crawling;
         private int lastTick = -1;
         private ResourceLocation skin;
         private String model = "default";
@@ -207,7 +258,9 @@ public final class LimbClientActor {
             yHeadRotO = npc.yHeadRotO;
             yBodyRot = npc.yBodyRot;
             yBodyRotO = npc.yBodyRotO;
-            setPose(npc.getPose());
+            crawling = npc.isAlive() && !npc.isPassenger() && !npc.isInWater() && !npc.isSleeping()
+                    && !npc.isFallFlying() && missingBothLegs(npc) && !hasGrab(npc);
+            setPose(crawling ? Pose.SWIMMING : npc.getPose());
             setInvisible(npc.isInvisible());
             setHealth(npc.getHealth());
             setDeltaMovement(npc.getDeltaMovement());
@@ -232,6 +285,12 @@ public final class LimbClientActor {
         @Override
         public String getModelName() {
             return model;
+        }
+
+        @Override
+        public float getSwimAmount(float partialTick) {
+            // This render-only player never ticks vanilla's swim interpolation.
+            return crawling ? 1.0F : super.getSwimAmount(partialTick);
         }
 
         @Override
