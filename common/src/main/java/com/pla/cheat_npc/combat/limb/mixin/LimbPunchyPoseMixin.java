@@ -11,9 +11,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "punchymoves.client.PlayerAnimationEngine", remap = false)
 abstract class LimbPunchyPoseMixin {
-    // The temporary NPC player already has a full pose from Limb by Limb.
+    // Leave grab and crawl animation to Limb by Limb.
     @Inject(method = "preparePlayer", at = @At("HEAD"), cancellable = true, require = 0)
-    private static void cheatNpc$nativeGrabPose(AbstractClientPlayer player, CallbackInfoReturnable<Object> cir) {
-        if (LimbClientActor.isDisplay(player) && LimbClientActor.hasScene(player)) cir.setReturnValue(null);
+    private static void cheatNpc$nativeLimbPose(AbstractClientPlayer player, CallbackInfoReturnable<Object> cir) {
+        if (LimbClientActor.usesLimbPose(player)) cir.setReturnValue(null);
     }
 }

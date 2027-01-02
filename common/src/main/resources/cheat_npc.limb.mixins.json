@@ -10,6 +10,8 @@
   ],
   "client": [
     "LimbMobShapeMixin",
+    "LimbCrawlMixin",
+    "LimbPunchyFaceMixin",
     "LimbPunchyPoseMixin",
     "LimbPunchyRotationMixin",
     "LimbGrabClientMixin",

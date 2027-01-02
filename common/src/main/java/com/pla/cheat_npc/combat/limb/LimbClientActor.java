@@ -4,6 +4,8 @@ import com.pla.cheat_npc.combat.NpcDisplay;
 import com.pla.cheat_npc.CheatNpc;
 import com.pla.smart_npc.entity.PlayerNpcEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -48,6 +50,35 @@ public final class LimbClientActor {
         }
     }
 
+    public static boolean usesLimbPose(AbstractClientPlayer player) {
+        if (player == null || !ClientBindings.SUPPORTED) return false;
+        if (isDisplay(player)) return hasScene(player);
+        return player.isVisuallySwimming() && !player.isInWater() && missingBothLegs(player);
+    }
+
+    public static boolean shouldCrawl(NpcDisplay display) {
+        PlayerNpcEntity npc = display.original();
+        return npc != null && npc.isAlive() && !npc.isPassenger() && !npc.isInWater()
+                && !npc.isSleeping() && !npc.isFallFlying() && !ClientBindings.hasGrab(npc) && missingBothLegs(npc);
+    }
+
+    private static boolean missingBothLegs(Entity entity) {
+        Set<?> missing = missingParts(entity);
+        return ClientBindings.LEFT_LEG != null && ClientBindings.RIGHT_LEG != null
+                && missing.contains(ClientBindings.LEFT_LEG) && missing.contains(ClientBindings.RIGHT_LEG);
+    }
+
+    public static boolean isFirstPersonBody(AvatarRenderState state) {
+        // Limb by Limb only hides the head during model drawing. Punchy submits
+        // its face separately, before that visibility change.
+        if (ClientBindings.BODY == null) return false;
+        try {
+            return ClientBindings.BODY.get(null) == state;
+        } catch (IllegalAccessException error) {
+            return false;
+        }
+    }
+
     public static boolean firstPersonGrab(Player grabber) {
         Minecraft mc = Minecraft.getInstance();
         return grabber == mc.player && mc.getCameraEntity() == grabber && mc.options.getCameraType().isFirstPerson();
@@ -80,7 +111,10 @@ public final class LimbClientActor {
 
     private static final class ClientBindings {
         private static final boolean SUPPORTED = LimbByLimbPower.isSupported();
-        private static final Field HOLDS = holds();
+        private static final Field HOLDS = field("client.grab.GrabClient", "HOLDS");
+        private static final Field BODY = field("client.body.mc26.FirstPersonBody", "body");
+        private static final Object LEFT_LEG = limb("LEFT_LEG");
+        private static final Object RIGHT_LEG = limb("RIGHT_LEG");
         private static final Method IS_HELD = bind("client.grab.GrabClient", "isHeld", Entity.class);
         private static final Method MISSING = bind("client.limb.LimbPresence", "missing", Entity.class);
         private static final Method CORPSE = bind("client.corpse.Corpses", "of", Entity.class);
@@ -107,14 +141,24 @@ public final class LimbClientActor {
             }
         }
 
-        private static Field holds() {
+        private static Object limb(String name) {
             if (!SUPPORTED) return null;
             try {
-                Field holds = Class.forName("fr.limbbylimb.client.grab.GrabClient").getDeclaredField("HOLDS");
-                holds.setAccessible(true);
-                return holds;
+                return Class.forName("fr.limbbylimb.limb.Limb").getField(name).get(null);
             } catch (ReflectiveOperationException | LinkageError error) {
-                CheatNpc.LOGGER.warn("Could not bind Limb by Limb client scenes", error);
+                CheatNpc.LOGGER.warn("Could not bind Limb by Limb part {}", name, error);
+                return null;
+            }
+        }
+
+        private static Field field(String owner, String name) {
+            if (!SUPPORTED) return null;
+            try {
+                Field field = Class.forName("fr.limbbylimb." + owner).getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (ReflectiveOperationException | LinkageError error) {
+                CheatNpc.LOGGER.warn("Could not bind Limb by Limb field {}.{}", owner, name, error);
                 return null;
             }
         }
