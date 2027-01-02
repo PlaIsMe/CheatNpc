@@ -9,6 +9,9 @@
     "LimbGrabGeometryMixin"
   ],
   "client": [
+    "LimbMobShapeMixin",
+    "LimbPunchyPoseMixin",
+    "LimbPunchyRotationMixin",
     "LimbGrabClientMixin",
     "LimbActorRenderMixin",
     "LimbClientRiderMixin",
