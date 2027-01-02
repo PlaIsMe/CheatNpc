@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +24,7 @@ import java.lang.reflect.Method;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.WeakHashMap;
 
 /** Presents the tracked NPC as a player only inside Limb by Limb's grab animation. */
@@ -30,6 +32,18 @@ public final class LimbClientActor {
     private static final Map<PlayerNpcEntity, Display> ACTORS = new WeakHashMap<>();
 
     private LimbClientActor() {}
+
+    // EMF packs can move all cubes into custom children. Limb by Limb reads the
+    // mob's own root parts for its pose, detached geometry and texture lookup.
+    public static void registerMobModels() {
+        try {
+            Class<?> api = Class.forName("traben.entity_model_features.EMFAnimationApi");
+            Function<Object, Boolean> vanilla = entity -> entity instanceof Mob mob && !(mob instanceof PlayerNpcEntity) && hasScene(mob);
+            api.getMethod("registerVanillaModelCondition", Function.class).invoke(null, vanilla);
+        } catch (ReflectiveOperationException | LinkageError error) {
+            CheatNpc.LOGGER.warn("Could not register the Limb by Limb mob model condition with EMF", error);
+        }
+    }
 
     public static Entity grabber(Entity entity) {
         return entity instanceof PlayerNpcEntity npc && ClientBindings.SUPPORTED ? display(npc) : entity;
